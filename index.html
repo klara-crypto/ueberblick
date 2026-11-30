@@ -189,12 +189,25 @@ a{color:var(--ink);font-weight:500;text-underline-offset:3px}
 .chart .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .chart .bars{display:flex;gap:6px;align-items:flex-end;justify-content:space-around}
 .chart .bg{flex:1;display:flex;flex-direction:column;align-items:center;max-width:80px}
-.chart .pair{display:flex;gap:4px;align-items:flex-end;height:120px;width:100%;justify-content:center}
+.chart .pair{display:flex;gap:4px;align-items:flex-end;height:64px;width:100%;justify-content:center}
 .chart .bw{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;width:44%}
 .chart .bw em{font:normal 10px var(--font);color:var(--muted);margin-bottom:2px;white-space:nowrap}
 .chart .b{width:100%;border-radius:8px 8px 3px 3px;min-height:3px}
 .chart .b.in{background:var(--deep)}.chart .b.out{background:var(--c-biz,#c0394d)}
 .chart .mn{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.fseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);margin-bottom:18px}
+.fseg button{border:0;background:none;border-radius:999px;padding:10px;font:500 14px var(--font);color:var(--muted)}
+.fseg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.bigw{text-align:center;margin:4px 0 6px}.bigw .lbl2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.big2{font:600 38px/1.15 var(--font);color:var(--ink)}.big2.neg,.ln b.neg{color:var(--late)}
+.sub2{font-size:12px;color:var(--muted);margin-top:6px}
+.thin{height:3px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin:6px auto 0;max-width:100%}.bigw .thin{max-width:200px;margin-top:10px}
+.thin i{display:block;height:100%;background:var(--deep);border-radius:99px}
+.ln{display:flex;align-items:center;width:100%;text-align:left;border:0;background:none;padding:13px 2px;border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent);font:400 15px var(--font);color:var(--ink)}
+.ln .lt{flex:1;min-width:0}.ln .lt small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.ln b{font-weight:500;white-space:nowrap;padding-left:10px}
+.ln .mut,.ln b.mut{color:var(--muted);font-weight:400}.ln.add .lt{color:var(--muted)}.ln.d .lt{color:var(--muted)}
+.ln.col{display:block}.ln .row2{display:flex;justify-content:space-between;align-items:center}
+.chart{background:none;padding:6px 0 0}
 .bizc{background:color-mix(in srgb,var(--deep) 12%,var(--surface));padding-bottom:6px}
 .bizc .sr{padding:2px 4px 6px;font-size:16px}
 .bizc .bizin .soft{background:color-mix(in srgb,var(--surface) 80%,transparent);margin-bottom:6px}
@@ -660,43 +673,47 @@ function chartHTML(){
   keys.forEach(function(k){var o=ms[k]||{i:0,o:0};
     h+='<div class="bg"><div class="pair"><div class="bw"><em>'+(o.i?Math.round(o.i):'')+'</em><div class="b in" style="height:'+Math.round(o.i/mx*100)+'%"></div></div><div class="bw"><em>'+(o.o?Math.round(o.o):'')+'</em><div class="b out" style="height:'+Math.round(o.o/mx*100)+'%"></div></div></div><span class="mn">'+MON[+k.slice(5,7)-1]+'</span></div>'});
   return h+'</div></div>'}
+var finTab='out';
 function viewBudget(){
   var mm=spends().filter(function(x){return (x.date||'').slice(0,7)===spendMonth}).sort(function(a,b){return (a.date||'')<(b.date||'')?1:(a.date||'')>(b.date||'')?-1:0});
   var outs=mm.filter(function(x){return x.t!=='in'&&x.sc!=='flug'}),flugM=mm.filter(function(x){return x.t!=='in'&&x.sc==='flug'}),ins=mm.filter(function(x){return x.t==='in'});
-  var sumOut=0,tot=0;outs.forEach(function(x){sumOut+=+x.amount||0});
-  BC.forEach(function(c){if(c.id!=='flug')tot+=bCfg(c.id)});
-  var left=tot-sumOut,y=+spendMonth.slice(0,4),m=+spendMonth.slice(5,7)-1;
+  var y=+spendMonth.slice(0,4),m=+spendMonth.slice(5,7)-1;
   var h='<div class="bnav"><button type="button" data-act="bmon" data-id="-1" aria-label="Vorheriger Monat"'+(spendMonth<=BMIN?' disabled style="opacity:.25"':'')+'>‹</button><b>'+MONL[m]+' '+y+'</b><button type="button" data-act="bmon" data-id="1" aria-label="Nächster Monat">›</button></div>';
-  h+='<div class="bcard'+(left<0?' over':'')+'"><div class="lbl">'+(left<0?'Über dem Limit':'Noch übrig')+'</div><div class="big">'+eur(Math.abs(left))+'</div>'+bar(sumOut,tot).replace('background:var(--deep)','background:var(--on-deep)').replace('background:color-mix(in srgb,var(--ink) 12%,transparent)','background:rgba(255,255,255,.22)')+'<div class="bsub"><span>'+eur(sumOut)+' ausgegeben</span><span>Limit '+eur(tot)+'</span></div></div>';
-  h+='<p class="sl">Einnahmen &amp; Ausgaben</p>'+chartHTML();
-  h+='<p class="sl">Bereiche <button type="button" class="lk" data-act="bset">Limits ändern</button></p>';
+  h+='<div class="fseg"><button type="button" data-act="fintab" data-id="in" aria-pressed="'+(finTab==='in')+'">Einnahmen</button><button type="button" data-act="fintab" data-id="out" aria-pressed="'+(finTab==='out')+'">Ausgaben</button></div>';
+  function logRows(list,isIn){
+    if(!list.length)return '';
+    var r='<p class="sl">Verlauf</p>';
+    list.forEach(function(x){var lab=(isIn?BI:BC).filter(function(c){return c.id===x.sc})[0];
+      r+='<button class="ln" type="button" data-act="spedit" data-id="'+x.id+'"><span class="lt">'+esc(x.title||(lab?lab.n:'Eintrag'))+'<small>'+(lab?lab.e+' ':'')+(x.date?fd(x.date):'')+(x.files&&x.files.length?' · 📎':'')+'</small></span><b>'+(isIn?'+':'')+eur(+x.amount||0)+'</b></button>'});
+    return r}
+  if(finTab==='in'){
+    var got=0;ins.forEach(function(x){got+=+x.amount||0});
+    h+='<div class="bigw"><div class="lbl2">Eingenommen</div><div class="big2">'+eur(got)+'</div></div>'+chartHTML();
+    function inSum(g){var t=0;ins.forEach(function(x){var q=BI.filter(function(i){return i.id===x.sc})[0];if(q&&q.g===g)t+=+x.amount||0});return t}
+    h+='<p class="sl">Privat</p>';
+    BI.filter(function(i){return i.g==='p'}).forEach(function(i){
+      if(i.fix){var r=0;ins.forEach(function(x){if(x.sc===i.id)r+=+x.amount||0});var on=r>0;
+        h+='<div class="ln'+(on?' d':'')+'"><button class="chk" type="button" data-act="intoggle" data-id="'+i.id+'" aria-label="Erhalten abhaken"><i></i></button><span class="lt" style="margin-left:12px">'+i.e+' '+i.n+'</span><b>'+eur(on?r:i.min)+'</b></div>';return}
+      ins.filter(function(x){return x.sc==='misc'}).forEach(function(x){h+='<button class="ln" type="button" data-act="spedit" data-id="'+x.id+'"><span class="lt">'+esc(x.title||'✨ Sonstiges')+'</span><b>'+eur(+x.amount||0)+'</b></button>'});
+      h+='<button class="ln add" type="button" data-act="inadd" data-id="misc"><span class="lt">+ Sonstiges</span></button>'});
+    h+='<p class="sl">Geschäftlich<span>'+eur(inSum('b'))+'</span></p>';
+    BI.filter(function(i){return i.g==='b'}).forEach(function(i){var r=0;ins.forEach(function(x){if(x.sc===i.id)r+=+x.amount||0});
+      h+='<button class="ln" type="button" data-act="inadd" data-id="'+i.id+'"><span class="lt">'+i.e+' '+i.n+'</span><b>'+(r?eur(r):'<span class="mut">+</span>')+'</b></button>'});
+    return h+logRows(ins.filter(function(x){return x.sc==='misc'?false:true}),true);
+  }
+  var sumOut=0,tot=0;outs.forEach(function(x){sumOut+=+x.amount||0});BC.forEach(function(c){if(c.id!=='flug')tot+=bCfg(c.id)});
+  var left=tot-sumOut,p=tot?Math.min(100,Math.round(sumOut/tot*100)):0;
+  h+='<div class="bigw"><div class="lbl2">'+(left<0?'Über dem Limit':'Noch übrig')+'</div><div class="big2'+(left<0?' neg':'')+'">'+eur(Math.abs(left))+'</div><div class="thin"><i style="width:'+p+'%"></i></div><div class="sub2">'+eur(sumOut)+' von '+eur(tot)+'</div></div>'+chartHTML();
+  h+='<p class="sl">Bereiche<button type="button" class="lk" data-act="bset">Limits</button></p>';
   BC.forEach(function(c){
-    if(c.id==='flug'){
-      var yr=spendMonth.slice(0,4),pot=flugY(),yu=0;
+    if(c.id==='flug'){var yr=spendMonth.slice(0,4),pot=flugY(),yu=0;
       if(+yr>=2027){spends().forEach(function(x){if(x.t!=='in'&&x.sc==='flug'&&(x.date||'').slice(0,4)===yr)yu+=+x.amount||0});
-        h+='<div class="soft"><div class="sr"><span>'+c.e+' '+c.n+'</span><span>'+eur(pot-yu)+'</span></div>'+bar(yu,pot)+'<small>'+eur(yu)+' von '+eur(pot)+' im Jahr</small></div>'}
-      else{var fu=0;flugM.forEach(function(x){fu+=+x.amount||0});
-        h+='<div class="soft"><div class="sr"><span>'+c.e+' '+c.n+'</span><span class="mut">ab Januar'+(fu?' · '+eur(fu):'')+'</span></div></div>'}
+        h+='<div class="ln col"><div class="row2"><span class="lt">'+c.e+' '+c.n+' <small>Jahr</small></span><b>'+eur(pot-yu)+'</b></div><div class="thin"><i style="width:'+(pot?Math.min(100,Math.round(yu/pot*100)):0)+'%"></i></div></div>'}
+      else{var fu=0;flugM.forEach(function(x){fu+=+x.amount||0});h+='<div class="ln"><span class="lt">'+c.e+' '+c.n+'</span><b class="mut">ab Januar'+(fu?' · '+eur(fu):'')+'</b></div>'}
       return}
     var u=0;outs.forEach(function(x){if((x.sc||'fun')===c.id)u+=+x.amount||0});var cap=bCfg(c.id);
-    h+='<div class="soft"><div class="sr"><span>'+c.e+' '+c.n+'</span><span>'+eur(cap-u)+'</span></div>'+bar(u,cap)+'<small>'+eur(u)+' von '+eur(cap)+'</small></div>'});
-  function inRow(i){var r=0;ins.forEach(function(x){if(x.sc===i.id)r+=+x.amount||0});
-    if(i.fix){var on=r>0;return '<div class="soft sr1'+(on?' d':'')+'"><button class="chk" type="button" data-act="intoggle" data-id="'+i.id+'" aria-label="Erhalten abhaken"><i></i></button><span class="sn">'+i.e+' '+i.n+'</span><b>'+eur(on?r:i.min)+'</b></div>'}
-    return '<div class="soft sr1"><span class="sn" style="padding-left:12px">'+i.e+' '+i.n+'</span><b>'+(r?eur(r):'')+'</b><button class="plus" type="button" data-act="inadd" data-id="'+i.id+'" aria-label="Einnahme eintragen">+</button></div>'}
-  function inSum(g){var t=0;ins.forEach(function(x){var q=BI.filter(function(i){return i.id===x.sc})[0];if(q&&q.g===g)t+=+x.amount||0});return t}
-  h+='<p class="sl">Privat <span>'+eur(inSum('p'))+' erhalten</span></p>';
-  BI.filter(function(i){return i.g==='p'}).forEach(function(i){
-    if(i.id==='misc'){ins.filter(function(x){return x.sc==='misc'}).forEach(function(x){h+='<div class="soft sr1"><button class="wt" type="button" data-act="spedit" data-id="'+x.id+'">'+esc(x.title||'✨ Sonstiges')+'</button><b style="padding-right:8px">'+eur(+x.amount||0)+'</b></div>'});
-      h+='<div class="soft sr1"><span class="sn" style="padding-left:12px;color:var(--muted)">✨ Sonstiges hinzufügen</span><button class="plus" type="button" data-act="inadd" data-id="misc" aria-label="Einnahme eintragen">+</button></div>';return}
-    h+=inRow(i)});
-  h+='<p class="sl">Geschäftlich <span>Konto</span></p>';
-  h+='<div class="soft bizc"><div class="sr"><span>💼 Geschäftskonto</span><span>'+eur(inSum('b'))+'</span></div><div class="bizin">';
-  BI.filter(function(i){return i.g==='b'}).forEach(function(i){h+=inRow(i)});
-  h+='</div></div>';
-  if(mm.length){h+='<p class="sl">Verlauf</p>';
-    mm.forEach(function(x){var isIn=x.t==='in',lab=(isIn?BI:BC).filter(function(c){return c.id===x.sc})[0];
-      h+='<div class="soft sr1"><button class="wt" type="button" data-act="spedit" data-id="'+x.id+'">'+esc(x.title||(lab?lab.n:'Eintrag'))+'<small>'+(lab?lab.e+' ':'')+(x.date?fd(x.date):'')+(x.files&&x.files.length?' · 📎':'')+'</small></button><b style="padding-right:8px;white-space:nowrap">'+(isIn?'+':'')+eur(+x.amount||0)+'</b></div>'})}
-  return h;
+    h+='<div class="ln col"><div class="row2"><span class="lt">'+c.e+' '+c.n+'</span><b'+(cap-u<0?' class="neg"':'')+'>'+eur(cap-u)+'</b></div><div class="thin"><i style="width:'+(cap?Math.min(100,Math.round(u/cap*100)):(u?100:0))+'%"></i></div></div>'});
+  return h+logRows(outs.concat(flugM).sort(function(a,b){return (a.date||'')<(b.date||'')?1:-1}),false);
 }
 function openIncome(sc){
   var i=BI.filter(function(x){return x.id===sc})[0];
@@ -706,7 +723,7 @@ function openIncome(sc){
 function numIn(v){var n=parseFloat(String(v).replace(/\./g,'').replace(',','.'));return isNaN(n)?0:n}
 function spOpts(t,sel){var l=t==='in'?BI:BC;return l.map(function(c){return '<option value="'+c.id+'"'+(sel===c.id?' selected':'')+'>'+c.e+' '+c.n+'</option>'}).join('')}
 function openSpend(id){
-  var x=id?items[id]:{t:'out',sc:'food',title:'',amount:'',date:(TD.slice(0,7)!==spendMonth?spendMonth+'-01':TD),note:'',files:[]};if(!x)return;
+  var x=id?items[id]:{t:finTab==='in'?'in':'out',sc:finTab==='in'?'mcp':'food',title:'',amount:'',date:(TD.slice(0,7)!==spendMonth?spendMonth+'-01':TD),note:'',files:[]};if(!x)return;
   var f='';(x.files||[]).forEach(function(q,i){f+='<div class="file"><button class="fn" type="button" data-act="spopen" data-id="'+id+'" data-i="'+i+'">'+esc(q.name)+'</button><button class="x" type="button" data-act="spdelf" data-id="'+id+'" data-i="'+i+'" aria-label="Entfernen">×</button></div>'});
   document.getElementById('sheet').innerHTML='<h3 id="shTitle">'+(id?'Eintrag':'Neuer Eintrag')+'</h3>'
    +'<div class="segs" style="margin-bottom:14px"><button class="mode" type="button" data-act="sptype" data-id="out" aria-pressed="'+(x.t!=='in')+'">Ausgabe</button><button class="mode" type="button" data-act="sptype" data-id="in" aria-pressed="'+(x.t==='in')+'">Einnahme</button></div><input type="hidden" id="s-type" value="'+(x.t==='in'?'in':'out')+'">'
@@ -1028,6 +1045,7 @@ document.addEventListener('click',function(e){
   else if(a==='save')saveSheet(id);
   else if(a==='new'){if(tab==='budget')openSpend('');else if(tab==='wish')openWish('');else openNew(id||'')}
   else if(a==='bmon'){var yy=+spendMonth.slice(0,4),mm=+spendMonth.slice(5,7)-1+(+id);yy+=Math.floor(mm/12);mm=((mm%12)+12)%12;var nm=yy+'-'+pad(mm+1);if(nm>=BMIN){spendMonth=nm;render()}}
+  else if(a==='fintab'){finTab=id;render()}
   else if(a==='bset')openBudgetSet();
   else if(a==='bsave'){var cfg=mk({kind:'cfg',cat:'inbox',title:'Budget',v:3});BC.forEach(function(c){var v=numIn(document.getElementById('b-'+c.id).value);if(c.id==='flug')cfg.flugY=v;else cfg[c.id]=v});put('cfg-budget',cfg);closeSheet();toast('Limits gespeichert',1500)}
   else if(a==='intoggle'){var ii=BI.filter(function(x){return x.id===id})[0],have=spends().filter(function(x){return x.t==='in'&&x.sc===id&&(x.date||'').slice(0,7)===spendMonth});
