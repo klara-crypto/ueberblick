@@ -662,7 +662,10 @@ function viewBudget(){
     return '<div class="soft sr1"><span class="sn" style="padding-left:12px">'+i.e+' '+i.n+'</span><b>'+(r?eur(r):'')+'</b><button class="plus" type="button" data-act="inadd" data-id="'+i.id+'" aria-label="Einnahme eintragen">+</button></div>'}
   function inSum(g){var t=0;ins.forEach(function(x){var q=BI.filter(function(i){return i.id===x.sc})[0];if(q&&q.g===g)t+=+x.amount||0});return t}
   h+='<p class="sl">Privat <span>'+eur(inSum('p'))+' erhalten</span></p>';
-  BI.filter(function(i){return i.g==='p'}).forEach(function(i){h+=inRow(i)});
+  BI.filter(function(i){return i.g==='p'}).forEach(function(i){
+    if(i.id==='misc'){ins.filter(function(x){return x.sc==='misc'}).forEach(function(x){h+='<div class="soft sr1"><button class="wt" type="button" data-act="spedit" data-id="'+x.id+'">'+esc(x.title||'✨ Sonstiges')+'</button><b style="padding-right:8px">'+eur(+x.amount||0)+'</b></div>'});
+      h+='<div class="soft sr1"><span class="sn" style="padding-left:12px;color:var(--muted)">✨ Sonstiges hinzufügen</span><button class="plus" type="button" data-act="inadd" data-id="misc" aria-label="Einnahme eintragen">+</button></div>';return}
+    h+=inRow(i)});
   h+='<p class="sl">Geschäftlich <span>Konto</span></p>';
   h+='<div class="soft bizc"><div class="sr"><span>💼 Geschäftskonto</span><span>'+eur(inSum('b'))+'</span></div><div class="bizin">';
   BI.filter(function(i){return i.g==='b'}).forEach(function(i){h+=inRow(i)});
@@ -674,8 +677,8 @@ function viewBudget(){
 }
 function openIncome(sc){
   var i=BI.filter(function(x){return x.id===sc})[0];
-  document.getElementById('sheet').innerHTML='<h3 id="shTitle">'+i.e+' '+i.n+'</h3><div class="field"><label for="in-amt">Betrag in Euro</label><input id="in-amt" inputmode="decimal" placeholder="0,00" autocomplete="off"></div><div class="acts"><button class="btn primary" type="button" data-act="insave" data-id="'+sc+'">Eintragen</button><button class="btn" type="button" data-act="close">Abbrechen</button></div>';
-  document.getElementById('scrim').classList.add('on');setTimeout(function(){var e=document.getElementById('in-amt');if(e)e.focus()},50);
+  document.getElementById('sheet').innerHTML='<h3 id="shTitle">'+i.e+' '+i.n+'</h3>'+(sc==='misc'?'<div class="field"><label for="in-title">Titel (gern mit Smiley)</label><input id="in-title" placeholder="🎁 z. B. Geschenk" autocomplete="off"></div>':'')+'<div class="field"><label for="in-amt">Betrag in Euro</label><input id="in-amt" inputmode="decimal" placeholder="0,00" autocomplete="off"></div><div class="acts"><button class="btn primary" type="button" data-act="insave" data-id="'+sc+'">Eintragen</button><button class="btn" type="button" data-act="close">Abbrechen</button></div>';
+  document.getElementById('scrim').classList.add('on');setTimeout(function(){var e=document.getElementById(sc==='misc'?'in-title':'in-amt');if(e)e.focus()},50);
 }
 function numIn(v){var n=parseFloat(String(v).replace(/\./g,'').replace(',','.'));return isNaN(n)?0:n}
 function spOpts(t,sel){var l=t==='in'?BI:BC;return l.map(function(c){return '<option value="'+c.id+'"'+(sel===c.id?' selected':'')+'>'+c.e+' '+c.n+'</option>'}).join('')}
@@ -1007,7 +1010,7 @@ document.addEventListener('click',function(e){
   else if(a==='intoggle'){var ii=BI.filter(function(x){return x.id===id})[0],have=spends().filter(function(x){return x.t==='in'&&x.sc===id&&(x.date||'').slice(0,7)===spendMonth});
     if(have.length)have.forEach(function(x){remove(x.id)});else put('inc-'+id+'-'+spendMonth,mk({kind:'spend',cat:'inbox',src:'app',t:'in',sc:id,amount:ii.min,title:'',date:(TD.slice(0,7)===spendMonth?TD:spendMonth+'-01'),files:[]}))}
   else if(a==='inadd')openIncome(id);
-  else if(a==='insave'){var iv=numIn(document.getElementById('in-amt').value);if(!iv){toast('Bitte gib einen Betrag ein.');return}put(uid(),mk({kind:'spend',cat:'inbox',src:'app',t:'in',sc:id,amount:iv,title:'',date:(TD.slice(0,7)===spendMonth?TD:spendMonth+'-01'),files:[]}));closeSheet();toast('Eingetragen',1500)}
+  else if(a==='insave'){var iv=numIn(document.getElementById('in-amt').value);if(!iv){toast('Bitte gib einen Betrag ein.');return}put(uid(),mk({kind:'spend',cat:'inbox',src:'app',t:'in',sc:id,amount:iv,title:(function(e){return e?e.value.trim():''})(document.getElementById('in-title')),date:(TD.slice(0,7)===spendMonth?TD:spendMonth+'-01'),files:[]}));closeSheet();toast('Eingetragen',1500)}
   else if(a==='sptype'){document.getElementById('s-type').value=id;document.querySelectorAll('[data-act=sptype]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.id===id?'true':'false')});document.getElementById('s-sc').innerHTML=spOpts(id,id==='in'?'mcp':'food')}
   else if(a==='spedit')openSpend(id);
   else if(a==='spsave')saveSpend(id);
