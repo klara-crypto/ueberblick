@@ -632,7 +632,7 @@ function saveWish(id){
   wishSel=d.wl;put(id||uid(),o);closeSheet();toast('Gespeichert',1500);
 }
 var BMIN='2026-12',spendMonth=TD.slice(0,7)<BMIN?BMIN:TD.slice(0,7);
-var BC=[{id:'rent',e:'🏨',n:'Miete & Hotels',d:350},{id:'flug',e:'🚆',n:'Transfer',d:140},{id:'food',e:'🍽️',n:'Essen',d:140},{id:'fun',e:'🎉',n:'Spaß',d:70}];
+var BC=[{id:'rent',e:'🏨',n:'Miete & Hotels',d:350},{id:'flug',e:'🚆',n:'Transfer',d:140},{id:'food',e:'🍽️',n:'Essen',d:140},{id:'fun',e:'🎉',n:'Spaß',d:70},{id:'kk',e:'🩺',n:'Krankenkasse',d:0},{id:'rate',e:'💳',n:'Raten',d:0},{id:'abo',e:'🔁',n:'Abos & Cloud',d:0},{id:'misc2',e:'📦',n:'Sonstiges',d:0}];
 var BI=[{id:'oma',e:'👵',n:'Oma',min:200,max:200,fix:1,g:'p'},{id:'papa',e:'👨',n:'Papa',min:500,max:500,fix:1,g:'p'},{id:'misc',e:'✨',n:'Sonstiges',min:0,max:0,g:'p'},{id:'mcp',e:'💼',n:'MCP',min:0,max:0,bonus:1,g:'b'},{id:'side',e:'🌹',n:'Rose Retreats',min:0,max:0,bonus:1,g:'b'}];
 function spends(){return Object.keys(items).filter(function(id){return items[id].kind==='spend'}).map(function(id){return Object.assign({id:id},items[id])})}
 function flugY(){var c=items['cfg-budget'];return c&&c.flugY!=null?+c.flugY:1680}
@@ -710,7 +710,7 @@ function saveSpend(id){
 }
 function openBudgetSet(){
   var safe=0;BI.forEach(function(i){safe+=i.min});
-  document.getElementById('sheet').innerHTML='<h3 id="shTitle">Limits</h3><p class="note" style="margin:0 0 12px">Sicher eingeplant sind '+eur(safe)+' im Monat (Oma und Papa). Verteile das auf die Bereiche.</p>'
+  document.getElementById('sheet').innerHTML='<h3 id="shTitle">Limits</h3><p class="note" style="margin:0 0 12px">Sicher eingeplant sind '+eur(safe)+' im Monat (Oma und Papa). Aktuell verteilt: '+eur(BC.reduce(function(a,c){return a+(c.id==='flug'?0:bCfg(c.id))},0))+'.</p>'
    +BC.map(function(c){var fl=c.id==='flug';return '<div class="field"><label for="b-'+c.id+'">'+c.e+' '+c.n+(fl?' pro Jahr, ab Januar 2027':' pro Monat')+' (Euro)</label><input id="b-'+c.id+'" inputmode="decimal" value="'+String(fl?flugY():bCfg(c.id)).replace('.',',')+'"></div>'}).join('')
    +'<div class="acts"><button class="btn primary" type="button" data-act="bsave">Speichern</button><button class="btn" type="button" data-act="close">Abbrechen</button></div>';
   document.getElementById('scrim').classList.add('on');
