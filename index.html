@@ -701,19 +701,14 @@ function viewBudget(){
       h+='<button class="ln" type="button" data-act="inadd" data-id="'+i.id+'"><span class="lt">'+i.e+' '+i.n+'</span><b>'+(r?eur(r):'<span class="mut">+</span>')+'</b></button>'});
     return h+logRows(ins.filter(function(x){return x.sc==='misc'?false:true}),true);
   }
-  var sumOut=0,tot=0;outs.forEach(function(x){sumOut+=+x.amount||0});BC.forEach(function(c){if(c.id!=='flug')tot+=bCfg(c.id)});
-  var left=tot-sumOut,p=tot?Math.min(100,Math.round(sumOut/tot*100)):0;
-  h+='<div class="bigw"><div class="lbl2">'+(left<0?'Über dem Limit':'Noch übrig')+'</div><div class="big2'+(left<0?' neg':'')+'">'+eur(Math.abs(left))+'</div><div class="thin"><i style="width:'+p+'%"></i></div><div class="sub2">'+eur(sumOut)+' von '+eur(tot)+'</div></div>'+chartHTML();
-  h+='<p class="sl">Bereiche<button type="button" class="lk" data-act="bset">Limits</button></p>';
-  BC.forEach(function(c){
-    if(c.id==='flug'){var yr=spendMonth.slice(0,4),pot=flugY(),yu=0;
-      if(+yr>=2027){spends().forEach(function(x){if(x.t!=='in'&&x.sc==='flug'&&(x.date||'').slice(0,4)===yr)yu+=+x.amount||0});
-        h+='<div class="ln col"><div class="row2"><span class="lt">'+c.e+' '+c.n+' <small>Jahr</small></span><b>'+eur(pot-yu)+'</b></div><div class="thin"><i style="width:'+(pot?Math.min(100,Math.round(yu/pot*100)):0)+'%"></i></div></div>'}
-      else{var fu=0;flugM.forEach(function(x){fu+=+x.amount||0});h+='<div class="ln"><span class="lt">'+c.e+' '+c.n+'</span><b class="mut">ab Januar'+(fu?' · '+eur(fu):'')+'</b></div>'}
-      return}
-    var u=0;outs.forEach(function(x){if((x.sc||'fun')===c.id)u+=+x.amount||0});var cap=bCfg(c.id);
-    h+='<div class="ln col"><div class="row2"><span class="lt">'+c.e+' '+c.n+'</span><b'+(cap-u<0?' class="neg"':'')+'>'+eur(cap-u)+'</b></div><div class="thin"><i style="width:'+(cap?Math.min(100,Math.round(u/cap*100)):(u?100:0))+'%"></i></div></div>'});
-  return h+logRows(outs.concat(flugM).sort(function(a,b){return (a.date||'')<(b.date||'')?1:-1}),false);
+  var all=outs.concat(flugM),sumAll=0;all.forEach(function(x){sumAll+=+x.amount||0});
+  h+='<div class="bigw"><div class="lbl2">Ausgegeben</div><div class="big2">'+eur(sumAll)+'</div></div>'+chartHTML();
+  var rows='';
+  BC.forEach(function(c){var u=0;all.forEach(function(x){if((x.sc||'fun')===c.id)u+=+x.amount||0});
+    if(u)rows+='<div class="ln"><span class="lt">'+c.e+' '+c.n+'</span><b>'+eur(u)+'</b></div>'});
+  if(rows)h+='<p class="sl">Bereiche</p>'+rows;
+  else h+='<p class="sl" style="text-align:center;justify-content:center;margin-top:30px">Noch nichts ausgegeben</p>';
+  return h+logRows(all.sort(function(a,b){return (a.date||'')<(b.date||'')?1:-1}),false);
 }
 function openIncome(sc){
   var i=BI.filter(function(x){return x.id===sc})[0];
