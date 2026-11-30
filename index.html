@@ -473,7 +473,7 @@ function remove(id){
   else lsSave();
 }
 function list(){return Object.keys(items).map(function(id){var t=items[id];var o=Object.assign({id:id},t);if(o.cat==='geld')o.cat='privat';return o}).filter(function(t){return t.kind!=='idea'&&t.kind!=='date'&&t.kind!=='wish'&&t.kind!=='spend'&&t.kind!=='cfg'})}
-function isCmd(t){var n=t.title||'';return /auto.?outreach/i.test(n)||(t.repeat==='daily'&&/outreach/i.test(n)&&!/follow/i.test(n))}
+function isCmd(t){return /outreach\s+mit\s+otto/i.test(t.title||'')}
 function runState(t){var r=t.run;return r&&r.day===TD?r:null}
 function runPill(t){
   if(!isCmd(t)||t.done)return '';var r=runState(t);
