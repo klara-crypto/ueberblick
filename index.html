@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Klaras Überblick</title>
@@ -319,6 +321,9 @@ a{color:var(--ink);font-weight:500;text-underline-offset:3px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
+var BUILD=29;
+(function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
+
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
 (function(){
   var C=window.APP_CONFIG||{},sb=null,uid=null,pend=0,pulls={},openGate;
@@ -674,6 +679,7 @@ function chartHTML(){
     h+='<div class="bg"><div class="pair"><div class="bw"><em>'+(o.i?Math.round(o.i):'')+'</em><div class="b in" style="height:'+Math.round(o.i/mx*100)+'%"></div></div><div class="bw"><em>'+(o.o?Math.round(o.o):'')+'</em><div class="b out" style="height:'+Math.round(o.o/mx*100)+'%"></div></div></div><span class="mn">'+MON[+k.slice(5,7)-1]+'</span></div>'});
   return h+'</div></div>'}
 var finTab='out';
+function verTag(){return '<p style="text-align:center;font-size:11px;color:var(--muted);margin:28px 0 0;opacity:.7">Version '+BUILD+'</p>'}
 function viewBudget(){
   var mm=spends().filter(function(x){return (x.date||'').slice(0,7)===spendMonth}).sort(function(a,b){return (a.date||'')<(b.date||'')?1:(a.date||'')>(b.date||'')?-1:0});
   var outs=mm.filter(function(x){return x.t!=='in'&&x.sc!=='flug'}),flugM=mm.filter(function(x){return x.t!=='in'&&x.sc==='flug'}),ins=mm.filter(function(x){return x.t==='in'});
@@ -699,7 +705,7 @@ function viewBudget(){
     h+='<p class="sl">Geschäftlich<span>'+eur(inSum('b'))+'</span></p>';
     BI.filter(function(i){return i.g==='b'}).forEach(function(i){var r=0;ins.forEach(function(x){if(x.sc===i.id)r+=+x.amount||0});
       h+='<button class="ln" type="button" data-act="inadd" data-id="'+i.id+'"><span class="lt">'+i.e+' '+i.n+'</span><b>'+(r?eur(r):'<span class="mut">+</span>')+'</b></button>'});
-    return h+logRows(ins.filter(function(x){return x.sc==='misc'?false:true}),true);
+    return h+logRows(ins.filter(function(x){return x.sc==='misc'?false:true}),true)+verTag();
   }
   var all=outs.concat(flugM),sumAll=0;all.forEach(function(x){sumAll+=+x.amount||0});
   h+='<div class="bigw"><div class="lbl2">Ausgegeben</div><div class="big2">'+eur(sumAll)+'</div></div>'+chartHTML();
@@ -708,7 +714,7 @@ function viewBudget(){
     if(u)rows+='<div class="ln"><span class="lt">'+c.e+' '+c.n+'</span><b>'+eur(u)+'</b></div>'});
   if(rows)h+='<p class="sl">Bereiche</p>'+rows;
   else h+='<p class="sl" style="text-align:center;justify-content:center;margin-top:30px">Noch nichts ausgegeben</p>';
-  return h+logRows(all.sort(function(a,b){return (a.date||'')<(b.date||'')?1:-1}),false);
+  return h+logRows(all.sort(function(a,b){return (a.date||'')<(b.date||'')?1:-1}),false)+verTag();
 }
 function openIncome(sc){
   var i=BI.filter(function(x){return x.id===sc})[0];
