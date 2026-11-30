@@ -184,6 +184,10 @@ a{color:var(--ink);font-weight:500;text-underline-offset:3px}
 .soft.d .sn{color:var(--muted)}
 .soft .plus{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink);font-size:20px;line-height:1}
 .sl{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:22px 4px 8px}
+.bizc{background:color-mix(in srgb,var(--deep) 12%,var(--surface));padding-bottom:6px}
+.bizc .sr{padding:2px 4px 6px;font-size:16px}
+.bizc .bizin .soft{background:color-mix(in srgb,var(--surface) 80%,transparent);margin-bottom:6px}
+.sl span{letter-spacing:.06em;text-transform:none;font-size:12px}
 .sl .lk{border:0;background:none;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);text-decoration:underline}
 .bnav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 14px}
 .bnav button{border:1px solid var(--ink);background:none;border-radius:50%;width:40px;height:40px;font-size:18px;color:var(--ink)}
@@ -629,7 +633,7 @@ function saveWish(id){
 }
 var BMIN='2026-12',spendMonth=TD.slice(0,7)<BMIN?BMIN:TD.slice(0,7);
 var BC=[{id:'rent',e:'🏨',n:'Miete & Hotels',d:350},{id:'flug',e:'🚆',n:'Transfer',d:140},{id:'food',e:'🍽️',n:'Essen',d:140},{id:'fun',e:'🎉',n:'Spaß',d:70}];
-var BI=[{id:'oma',e:'👵',n:'Oma',min:200,max:200,fix:1},{id:'papa',e:'👨',n:'Papa',min:500,max:500,fix:1},{id:'mcp',e:'💼',n:'MCP',min:0,max:0,bonus:1},{id:'side',e:'🌹',n:'Rose Retreats',min:0,max:0,bonus:1}];
+var BI=[{id:'oma',e:'👵',n:'Oma',min:200,max:200,fix:1,g:'p'},{id:'papa',e:'👨',n:'Papa',min:500,max:500,fix:1,g:'p'},{id:'misc',e:'✨',n:'Sonstiges',min:0,max:0,g:'p'},{id:'mcp',e:'💼',n:'MCP',min:0,max:0,bonus:1,g:'b'},{id:'side',e:'🌹',n:'Rose Retreats',min:0,max:0,bonus:1,g:'b'}];
 function spends(){return Object.keys(items).filter(function(id){return items[id].kind==='spend'}).map(function(id){return Object.assign({id:id},items[id])})}
 function flugY(){var c=items['cfg-budget'];return c&&c.flugY!=null?+c.flugY:1680}
 function bCfg(id){var c=items['cfg-budget'],b=BC.filter(function(x){return x.id===id})[0];return c&&c[id]!=null?+c[id]:b.d}
@@ -653,10 +657,16 @@ function viewBudget(){
       return}
     var u=0;outs.forEach(function(x){if((x.sc||'fun')===c.id)u+=+x.amount||0});var cap=bCfg(c.id);
     h+='<div class="soft"><div class="sr"><span>'+c.e+' '+c.n+'</span><span>'+eur(cap-u)+'</span></div>'+bar(u,cap)+'<small>'+eur(u)+' von '+eur(cap)+'</small></div>'});
-  h+='<p class="sl">Einnahmen</p>';
-  BI.forEach(function(i){var r=0;ins.forEach(function(x){if(x.sc===i.id)r+=+x.amount||0});
-    if(i.fix){var on=r>0;h+='<div class="soft sr1'+(on?' d':'')+'"><button class="chk" type="button" data-act="intoggle" data-id="'+i.id+'" aria-label="Erhalten abhaken"><i></i></button><span class="sn">'+i.e+' '+i.n+'</span><b>'+eur(on?r:i.min)+'</b></div>';return}
-    h+='<div class="soft sr1"><span class="sn" style="padding-left:12px">'+i.e+' '+i.n+'</span><b>'+(r?eur(r):'')+'</b><button class="plus" type="button" data-act="inadd" data-id="'+i.id+'" aria-label="Einnahme eintragen">+</button></div>'});
+  function inRow(i){var r=0;ins.forEach(function(x){if(x.sc===i.id)r+=+x.amount||0});
+    if(i.fix){var on=r>0;return '<div class="soft sr1'+(on?' d':'')+'"><button class="chk" type="button" data-act="intoggle" data-id="'+i.id+'" aria-label="Erhalten abhaken"><i></i></button><span class="sn">'+i.e+' '+i.n+'</span><b>'+eur(on?r:i.min)+'</b></div>'}
+    return '<div class="soft sr1"><span class="sn" style="padding-left:12px">'+i.e+' '+i.n+'</span><b>'+(r?eur(r):'')+'</b><button class="plus" type="button" data-act="inadd" data-id="'+i.id+'" aria-label="Einnahme eintragen">+</button></div>'}
+  function inSum(g){var t=0;ins.forEach(function(x){var q=BI.filter(function(i){return i.id===x.sc})[0];if(q&&q.g===g)t+=+x.amount||0});return t}
+  h+='<p class="sl">Privat <span>'+eur(inSum('p'))+' erhalten</span></p>';
+  BI.filter(function(i){return i.g==='p'}).forEach(function(i){h+=inRow(i)});
+  h+='<p class="sl">Geschäftlich <span>Konto</span></p>';
+  h+='<div class="soft bizc"><div class="sr"><span>💼 Geschäftskonto</span><span>'+eur(inSum('b'))+'</span></div><div class="bizin">';
+  BI.filter(function(i){return i.g==='b'}).forEach(function(i){h+=inRow(i)});
+  h+='</div></div>';
   if(mm.length){h+='<p class="sl">Verlauf</p>';
     mm.forEach(function(x){var isIn=x.t==='in',lab=(isIn?BI:BC).filter(function(c){return c.id===x.sc})[0];
       h+='<div class="soft sr1"><button class="wt" type="button" data-act="spedit" data-id="'+x.id+'">'+esc(x.title||(lab?lab.n:'Eintrag'))+'<small>'+(lab?lab.e+' ':'')+(x.date?fd(x.date):'')+(x.files&&x.files.length?' · 📎':'')+'</small></button><b style="padding-right:8px;white-space:nowrap">'+(isIn?'+':'')+eur(+x.amount||0)+'</b></div>'})}
