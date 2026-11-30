@@ -184,6 +184,17 @@ a{color:var(--ink);font-weight:500;text-underline-offset:3px}
 .soft.d .sn{color:var(--muted)}
 .soft .plus{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink);font-size:20px;line-height:1}
 .sl{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:22px 4px 8px}
+.chart{padding:14px 12px 10px}
+.chart .legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-bottom:10px}
+.chart .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.chart .bars{display:flex;gap:6px;align-items:flex-end;justify-content:space-around}
+.chart .bg{flex:1;display:flex;flex-direction:column;align-items:center;max-width:80px}
+.chart .pair{display:flex;gap:4px;align-items:flex-end;height:120px;width:100%;justify-content:center}
+.chart .bw{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;width:44%}
+.chart .bw em{font:normal 10px var(--font);color:var(--muted);margin-bottom:2px;white-space:nowrap}
+.chart .b{width:100%;border-radius:8px 8px 3px 3px;min-height:3px}
+.chart .b.in{background:var(--deep)}.chart .b.out{background:var(--c-biz,#c0394d)}
+.chart .mn{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:6px}
 .bizc{background:color-mix(in srgb,var(--deep) 12%,var(--surface));padding-bottom:6px}
 .bizc .sr{padding:2px 4px 6px;font-size:16px}
 .bizc .bizin .soft{background:color-mix(in srgb,var(--surface) 80%,transparent);margin-bottom:6px}
@@ -632,12 +643,23 @@ function saveWish(id){
   wishSel=d.wl;put(id||uid(),o);closeSheet();toast('Gespeichert',1500);
 }
 var BMIN='2026-12',spendMonth=TD.slice(0,7)<BMIN?BMIN:TD.slice(0,7);
-var BC=[{id:'rent',e:'🏨',n:'Miete & Hotels',d:350},{id:'flug',e:'🚆',n:'Transfer',d:140},{id:'food',e:'🍽️',n:'Essen',d:140},{id:'fun',e:'🎉',n:'Spaß',d:70},{id:'kk',e:'🩺',n:'Krankenkasse',d:0},{id:'rate',e:'💳',n:'Raten',d:0},{id:'abo',e:'🔁',n:'Abos & Cloud',d:0},{id:'misc2',e:'📦',n:'Sonstiges',d:0}];
+var BC=[{id:'rent',e:'🏨',n:'Miete & Hotels',d:250},{id:'flug',e:'🚆',n:'Transfer',d:100},{id:'food',e:'🍽️',n:'Essen',d:130},{id:'fun',e:'🎉',n:'Spaß',d:50},{id:'kk',e:'🩺',n:'Krankenkasse',d:150},{id:'rate',e:'💳',n:'Raten',d:0},{id:'abo',e:'🔁',n:'Abos & Cloud',d:20},{id:'misc2',e:'📦',n:'Sonstiges',d:0}];
 var BI=[{id:'oma',e:'👵',n:'Oma',min:200,max:200,fix:1,g:'p'},{id:'papa',e:'👨',n:'Papa',min:500,max:500,fix:1,g:'p'},{id:'misc',e:'✨',n:'Sonstiges',min:0,max:0,g:'p'},{id:'mcp',e:'💼',n:'MCP',min:0,max:0,bonus:1,g:'b'},{id:'side',e:'🌹',n:'Rose Retreats',min:0,max:0,bonus:1,g:'b'}];
 function spends(){return Object.keys(items).filter(function(id){return items[id].kind==='spend'}).map(function(id){return Object.assign({id:id},items[id])})}
-function flugY(){var c=items['cfg-budget'];return c&&c.flugY!=null?+c.flugY:1680}
-function bCfg(id){var c=items['cfg-budget'],b=BC.filter(function(x){return x.id===id})[0];return c&&c[id]!=null?+c[id]:b.d}
+function flugY(){var c=items['cfg-budget'];return c&&c.v===2&&c.flugY!=null?+c.flugY:1200}
+function bCfg(id){var c=items['cfg-budget'],b=BC.filter(function(x){return x.id===id})[0];return c&&c.v===2&&c[id]!=null?+c[id]:b.d}
 function bar(used,cap){var p=cap?Math.min(100,Math.round(used/cap*100)):0,over=used>cap;return '<div class="bbar" style="background:color-mix(in srgb,var(--ink) 12%,transparent);margin:8px 0 6px"><i style="width:'+p+'%;background:'+(over?'var(--late)':'var(--deep)')+'"></i></div>'}
+function monthSums(){
+  var ms={};spends().forEach(function(x){var k=(x.date||'').slice(0,7);if(!k||k<BMIN)return;var o=ms[k]||(ms[k]={i:0,o:0});if(x.t==='in')o.i+=+x.amount||0;else o.o+=+x.amount||0});return ms}
+function chartHTML(){
+  var ms=monthSums(),keys=[],y=+BMIN.slice(0,4),m=+BMIN.slice(5,7)-1,last=spendMonth;
+  var cur=TD.slice(0,7);if(cur>last)last=cur;Object.keys(ms).forEach(function(k){if(k>last)last=k});
+  while(true){var k=y+'-'+pad(m+1);keys.push(k);if(k>=last||keys.length>40)break;m++;if(m>11){m=0;y++}}
+  keys=keys.slice(-6);var mx=1;keys.forEach(function(k){var o=ms[k]||{i:0,o:0};mx=Math.max(mx,o.i,o.o)});
+  var h='<div class="soft chart"><div class="legend"><span><i style="background:var(--deep)"></i>Einnahmen</span><span><i style="background:var(--c-biz,#c0394d)"></i>Ausgaben</span></div><div class="bars">';
+  keys.forEach(function(k){var o=ms[k]||{i:0,o:0};
+    h+='<div class="bg"><div class="pair"><div class="bw"><em>'+(o.i?Math.round(o.i):'')+'</em><div class="b in" style="height:'+Math.round(o.i/mx*100)+'%"></div></div><div class="bw"><em>'+(o.o?Math.round(o.o):'')+'</em><div class="b out" style="height:'+Math.round(o.o/mx*100)+'%"></div></div></div><span class="mn">'+MON[+k.slice(5,7)-1]+'</span></div>'});
+  return h+'</div></div>'}
 function viewBudget(){
   var mm=spends().filter(function(x){return (x.date||'').slice(0,7)===spendMonth}).sort(function(a,b){return (a.date||'')<(b.date||'')?1:(a.date||'')>(b.date||'')?-1:0});
   var outs=mm.filter(function(x){return x.t!=='in'&&x.sc!=='flug'}),flugM=mm.filter(function(x){return x.t!=='in'&&x.sc==='flug'}),ins=mm.filter(function(x){return x.t==='in'});
@@ -646,6 +668,7 @@ function viewBudget(){
   var left=tot-sumOut,y=+spendMonth.slice(0,4),m=+spendMonth.slice(5,7)-1;
   var h='<div class="bnav"><button type="button" data-act="bmon" data-id="-1" aria-label="Vorheriger Monat"'+(spendMonth<=BMIN?' disabled style="opacity:.25"':'')+'>‹</button><b>'+MONL[m]+' '+y+'</b><button type="button" data-act="bmon" data-id="1" aria-label="Nächster Monat">›</button></div>';
   h+='<div class="bcard'+(left<0?' over':'')+'"><div class="lbl">'+(left<0?'Über dem Limit':'Noch übrig')+'</div><div class="big">'+eur(Math.abs(left))+'</div>'+bar(sumOut,tot).replace('background:var(--deep)','background:var(--on-deep)').replace('background:color-mix(in srgb,var(--ink) 12%,transparent)','background:rgba(255,255,255,.22)')+'<div class="bsub"><span>'+eur(sumOut)+' ausgegeben</span><span>Limit '+eur(tot)+'</span></div></div>';
+  h+='<p class="sl">Einnahmen &amp; Ausgaben</p>'+chartHTML();
   h+='<p class="sl">Bereiche <button type="button" class="lk" data-act="bset">Limits ändern</button></p>';
   BC.forEach(function(c){
     if(c.id==='flug'){
@@ -713,7 +736,7 @@ function saveSpend(id){
 }
 function openBudgetSet(){
   var safe=0;BI.forEach(function(i){safe+=i.min});
-  document.getElementById('sheet').innerHTML='<h3 id="shTitle">Limits</h3><p class="note" style="margin:0 0 12px">Sicher eingeplant sind '+eur(safe)+' im Monat (Oma und Papa). Aktuell verteilt: '+eur(BC.reduce(function(a,c){return a+(c.id==='flug'?0:bCfg(c.id))},0))+'.</p>'
+  document.getElementById('sheet').innerHTML='<h3 id="shTitle">Limits</h3><p class="note" style="margin:0 0 12px">Sicher eingeplant sind '+eur(safe)+' im Monat (Oma und Papa). Aktuell verteilt: '+eur(BC.reduce(function(a,c){return a+(c.id==='flug'?Math.round(flugY()/12):bCfg(c.id))},0))+' (Transfer als Monatsanteil).</p>'
    +BC.map(function(c){var fl=c.id==='flug';return '<div class="field"><label for="b-'+c.id+'">'+c.e+' '+c.n+(fl?' pro Jahr, ab Januar 2027':' pro Monat')+' (Euro)</label><input id="b-'+c.id+'" inputmode="decimal" value="'+String(fl?flugY():bCfg(c.id)).replace('.',',')+'"></div>'}).join('')
    +'<div class="acts"><button class="btn primary" type="button" data-act="bsave">Speichern</button><button class="btn" type="button" data-act="close">Abbrechen</button></div>';
   document.getElementById('scrim').classList.add('on');
@@ -1006,7 +1029,7 @@ document.addEventListener('click',function(e){
   else if(a==='new'){if(tab==='budget')openSpend('');else if(tab==='wish')openWish('');else openNew(id||'')}
   else if(a==='bmon'){var yy=+spendMonth.slice(0,4),mm=+spendMonth.slice(5,7)-1+(+id);yy+=Math.floor(mm/12);mm=((mm%12)+12)%12;var nm=yy+'-'+pad(mm+1);if(nm>=BMIN){spendMonth=nm;render()}}
   else if(a==='bset')openBudgetSet();
-  else if(a==='bsave'){var cfg=mk({kind:'cfg',cat:'inbox',title:'Budget'});BC.forEach(function(c){var v=numIn(document.getElementById('b-'+c.id).value);if(c.id==='flug')cfg.flugY=v;else cfg[c.id]=v});put('cfg-budget',cfg);closeSheet();toast('Limits gespeichert',1500)}
+  else if(a==='bsave'){var cfg=mk({kind:'cfg',cat:'inbox',title:'Budget',v:2});BC.forEach(function(c){var v=numIn(document.getElementById('b-'+c.id).value);if(c.id==='flug')cfg.flugY=v;else cfg[c.id]=v});put('cfg-budget',cfg);closeSheet();toast('Limits gespeichert',1500)}
   else if(a==='intoggle'){var ii=BI.filter(function(x){return x.id===id})[0],have=spends().filter(function(x){return x.t==='in'&&x.sc===id&&(x.date||'').slice(0,7)===spendMonth});
     if(have.length)have.forEach(function(x){remove(x.id)});else put('inc-'+id+'-'+spendMonth,mk({kind:'spend',cat:'inbox',src:'app',t:'in',sc:id,amount:ii.min,title:'',date:(TD.slice(0,7)===spendMonth?TD:spendMonth+'-01'),files:[]}))}
   else if(a==='inadd')openIncome(id);
