@@ -21,7 +21,7 @@
 :root{
   --bg:#E7EDEF; --surface:#F6F9FA; --ink:#031111; --muted:#3E5659; --line:#B3C4C8; --soft:#D3DFE2;
   --deep:#1C8C8C; --accent:#BA324F; --on-deep:#E7EDEF; --late:#BA324F; --ok:#1C8C8C;
-  --c-mcp:#1C8C8C; --c-corinna:#C4852A; --c-biz:#C21F3A; --c-content:#7C5BB5; --c-reisen:#3A6EB5; --c-geld:#4A8F5C; --c-privat:#E0709A; --c-inbox:#7F9A9F;
+  --c-mcp:#1C8C8C; --c-corinna:#C4852A; --c-biz:#C21F3A; --c-content:#7C5BB5; --c-reisen:#3A6EB5; --c-geld:#4A8F5C; --c-privat:#E0709A; --c-musik:#7C5BB5; --c-unterricht:#C4852A; --c-geschenke:#C21F3A; --c-inbox:#7F9A9F;
   --font:'Be Vietnam Pro','Helvetica Neue',Arial,sans-serif; --serif:'Playfair Display',Georgia,serif; --script:'Italianno','Snell Roundhand',cursive;
   color-scheme:light;
 }
@@ -29,14 +29,14 @@
   :root:not([data-theme="light"]){
     --bg:#031111; --surface:#0B2222; --ink:#E7EDEF; --muted:#9DB4B8; --line:#24494B; --soft:#123030;
     --deep:#4DB8B8; --accent:#E0708A; --on-deep:#031111; --late:#F0869C; --ok:#4DB8B8;
-    --c-mcp:#4DB8B8; --c-corinna:#E5B05A; --c-biz:#F0647C; --c-content:#B79BEA; --c-reisen:#7DAEEA; --c-geld:#7FCB93; --c-privat:#F4A0BC; --c-inbox:#8FAAB0;
+    --c-mcp:#4DB8B8; --c-corinna:#E5B05A; --c-biz:#F0647C; --c-content:#B79BEA; --c-reisen:#7DAEEA; --c-geld:#7FCB93; --c-privat:#F4A0BC; --c-musik:#B79BEA; --c-unterricht:#E5B05A; --c-geschenke:#F0647C; --c-inbox:#8FAAB0;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#031111; --surface:#0B2222; --ink:#E7EDEF; --muted:#9DB4B8; --line:#24494B; --soft:#123030;
   --deep:#4DB8B8; --accent:#E0708A; --on-deep:#031111; --late:#F0869C; --ok:#4DB8B8;
-  --c-mcp:#4DB8B8; --c-corinna:#E5B05A; --c-biz:#F0647C; --c-content:#B79BEA; --c-reisen:#7DAEEA; --c-geld:#7FCB93; --c-privat:#F4A0BC; --c-inbox:#8FAAB0;
+  --c-mcp:#4DB8B8; --c-corinna:#E5B05A; --c-biz:#F0647C; --c-content:#B79BEA; --c-reisen:#7DAEEA; --c-geld:#7FCB93; --c-privat:#F4A0BC; --c-musik:#B79BEA; --c-unterricht:#E5B05A; --c-geschenke:#F0647C; --c-inbox:#8FAAB0;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -351,7 +351,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=32;
+var BUILD=33;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -390,7 +390,7 @@ var BUILD=32;
   };
   window.claude={use:function(n){return n==='db'?gate.then(function(){return adapter}):Promise.resolve(null)}};
   document.addEventListener('visibilitychange',function(){if(!document.hidden)Object.keys(pulls).forEach(pull)});
-  function enter(session){uid=session.user.id;$('auth').classList.remove('on');openGate()}
+  function enter(session){uid=session.user.id;window.PROFILE=((session.user.user_metadata||{}).profile)||'klara';$('auth').classList.remove('on');openGate()}
   function boot(){
     if(!C.url||!C.anonKey||!window.supabase){$('auth').classList.add('on');$('authForm').style.display='none';$('auth').insertAdjacentHTML('beforeend','<p class="note">Die App ist noch nicht mit einer Datenbank verbunden. Trage in config.js die Supabase-Adresse und den öffentlichen Schlüssel ein.</p>');return}
     sb=window.supabase.createClient(C.url,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
@@ -450,6 +450,19 @@ var CATS=[
  {id:'inbox',e:'📥',n:'Unsortiert',d:'Noch ohne Bereich',k:[]}
 ];
 var CAT={};CATS.forEach(function(c){CAT[c.id]=c});
+var PROFILES={mama:{cats:[
+ {id:'privat',e:'🏡',n:'Privat',d:'Alltag, Familie, Haushalt, Termine',k:['arzt','zahnarzt','einkauf','familie','geburtstag','putzen','termin','haushalt','urlaub']},
+ {id:'musik',e:'🎼',n:'Musikschule',d:'Musikschule, Konferenzen, Elternabende, Vorspiele',k:['musikschule','schule','konferenz','vorspiel','konzert','elternabend','stundenplan','kollegium']},
+ {id:'unterricht',e:'🎹',n:'Klavier & Gesang',d:'Privatunterricht zu Hause: Schüler, Stunden, Noten',k:['klavier','gesang','unterricht','schüler','schülerin','noten','stunde','üben','lied','stimme']},
+ {id:'geschenke',e:'🎁',n:'Geschenke',d:'Geschenkideen für Familie und Freunde',k:['geschenk','weihnachten','geburtstagsgeschenk','schenken']},
+ {id:'inbox',e:'📥',n:'Unsortiert',d:'Noch ohne Bereich',k:[]}],hide:['budget','trip']}};
+function applyProfile(name){
+  var P=PROFILES[name];if(!P)return;
+  CATS.length=0;P.cats.forEach(function(c){CATS.push(c)});
+  Object.keys(CAT).forEach(function(k){delete CAT[k]});CATS.forEach(function(c){CAT[c.id]=c});
+  P.hide.forEach(function(t){var b=document.querySelector('#tabs [data-tab="'+t+'"]');if(b)b.style.display='none'});
+  document.title='Dein Überblick';
+}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function has(t,w){return new RegExp('(^|[^a-zäöüß])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(t)}
 function classify(title){
@@ -1231,6 +1244,7 @@ document.getElementById('csv').addEventListener('change',function(){var f=this.f
 (async function(){
   var syncEl=document.getElementById('sync');
   var db=null;try{db=await claude.use('db')}catch(e){}
+  applyProfile(window.PROFILE);
   if(!db){items=lsLoad();try{money=JSON.parse(localStorage.getItem(LSM)||'{}')||{}}catch(e){money={}}syncEl.hidden=false;syncEl.textContent='Gerade nur auf diesem Gerät gespeichert.';render();return}
   store=db;render();
   var timer=setTimeout(function(){syncEl.hidden=false;syncEl.textContent='Die Aufgaben werden noch geladen. Deine Änderungen werden später abgeglichen.'},10000);
