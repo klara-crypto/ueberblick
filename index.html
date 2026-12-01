@@ -354,6 +354,7 @@ h2 small{border:0;padding:0;margin-left:auto}
     <button role="tab" type="button" data-tab="today" aria-selected="true"><span class="ic">🌤️</span>Heute</button>
     <button role="tab" type="button" data-tab="all" aria-selected="false"><span class="ic">🗂️</span>Projekte</button>
     <button role="tab" type="button" data-tab="sport" style="display:none" aria-selected="false"><span class="ic">🧘</span>Sport</button>
+    <button role="tab" type="button" data-tab="musik" style="display:none" aria-selected="false"><span class="ic">🎼</span>Musik</button>
     <button role="tab" type="button" data-tab="gifts" style="display:none" aria-selected="false"><span class="ic">🎁</span>Geschenke</button>
     <button role="tab" type="button" data-tab="budget" aria-selected="false"><span class="ic">💶</span>Ausgaben</button>
     <button role="tab" type="button" data-tab="trip" aria-selected="false"><span class="ic">✈️</span>Reisen</button>
@@ -375,7 +376,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=34;
+var BUILD=35;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -478,7 +479,7 @@ var PROFILES={mama:{cats:[
  {id:'privat',e:'🏡',n:'Privat',d:'Alltag, Familie, Haushalt, Termine',k:['arzt','zahnarzt','einkauf','familie','geburtstag','putzen','termin','haushalt','urlaub']},
  {id:'musik',e:'🎼',n:'Musikschule',d:'Musikschule, Konferenzen, Elternabende, Vorspiele',k:['musikschule','schule','konferenz','vorspiel','konzert','elternabend','stundenplan','kollegium']},
  {id:'unterricht',e:'🎹',n:'Klavier & Gesang',d:'Privatunterricht zu Hause: Schüler, Stunden, Noten',k:['klavier','gesang','unterricht','schüler','schülerin','noten','stunde','üben','lied','stimme']},
- {id:'inbox',e:'📥',n:'Unsortiert',d:'Noch ohne Bereich',k:[]}],hide:['budget','trip'],show:['sport','gifts']}};
+ {id:'inbox',e:'📥',n:'Unsortiert',d:'Noch ohne Bereich',k:[]}],hide:['budget','trip'],show:['sport','musik','gifts']}};
 function applyProfile(name){
   var P=PROFILES[name];if(!P)return;
   CATS.length=0;P.cats.forEach(function(c){CATS.push(c)});
@@ -954,10 +955,11 @@ function viewTrip(){
 }
 function render(){
   var hr=new Date().getHours(),gr=hr<11?'Guten Morgen ☀️':hr<18?'Hallo 🌸':'Guten Abend 🌙';document.getElementById('date').textContent=gr+(window.PROFILE==='mama'?', Annette':', Klara')+' · '+WDL[new Date().getDay()]+', '+new Date().getDate()+'. '+MONL[new Date().getMonth()];
-  var cur=window.PROFILE==='mama'?null:curStay(),titles={sport:'Sport',gifts:'Geschenke',budget:'Ausgaben',wish:'Irgendwann',today:'Dein Tag',all:'Deine Projekte',ideas:'Unsortiert',trip:'Unterwegs',money:'Geld'};
+  var cur=window.PROFILE==='mama'?null:curStay(),titles={musik:'Musikschule',sport:'Sport',gifts:'Geschenke',budget:'Ausgaben',wish:'Irgendwann',today:'Dein Tag',all:'Deine Projekte',ideas:'Unsortiert',trip:'Unterwegs',money:'Geld'};
   document.getElementById('h1').textContent=titles[tab];
   document.getElementById('where').innerHTML=cur?cur.f+' <b>'+esc(cur.n)+'</b>, Tag '+(Math.min(diff(cur.s,TD)+1,Math.max(diff(cur.s,cur.e),1)))+' von '+Math.max(diff(cur.s,cur.e),1):'';
-  var v={sport:viewSport,gifts:viewGifts,budget:viewBudget,wish:viewWish,today:viewToday,all:viewAll,ideas:viewIdeas,trip:viewTrip,money:viewMoney}[tab]();
+  if(tab==='sport'||tab==='musik')curArea=tab;
+  var v={musik:viewCal,sport:viewCal,gifts:viewGifts,budget:viewBudget,wish:viewWish,today:viewToday,all:viewAll,ideas:viewIdeas,trip:viewTrip,money:viewMoney}[tab]();
   document.getElementById('view').innerHTML=v;
   var ft=document.querySelector('.foot');if(ft)ft.style.display=(tab==='all'&&!catSel)?'':'none';
   var inb=list().filter(function(t){return t.cat==='inbox'&&!t.done}).length,b=document.getElementById('inboxCnt');
@@ -966,12 +968,14 @@ function render(){
 }
 
 /* ---------- Sport & Geschenke (Profil mama) ---------- */
-var sportMonth=TD.slice(0,7),sportDay=TD;
+var calM={sport:TD.slice(0,7),musik:TD.slice(0,7)},calD={sport:TD,musik:TD},curArea='sport';
 var WDS=[[1,'Mo'],[2,'Di'],[3,'Mi'],[4,'Do'],[5,'Fr'],[6,'Sa'],[0,'So']];
 function ofKind(k){return Object.keys(items).filter(function(id){return items[id].kind===k}).map(function(id){return Object.assign({id:id},items[id])})}
-function plansOn(ds){var wd=parse(ds).getDay();return ofKind('plan').filter(function(p){return (p.days||[]).indexOf(wd)>=0}).sort(function(a,b){return (a.title||'')<(b.title||'')?-1:1})}
+function plansOn(ds){var wd=parse(ds).getDay();return ofKind('plan').filter(function(p){return (p.area||'sport')===curArea&&((p.days||[]).indexOf(wd)>=0||p.date===ds)}).sort(function(a,b){return ((a.time||'')+(a.title||''))<((b.time||'')+(b.title||''))?-1:1})}
 function daysTxt(d){return WDS.filter(function(w){return (d||[]).indexOf(w[0])>=0}).map(function(w){return w[1]}).join(', ')}
-function viewSport(){
+function pdet(p){var a=[];if(p.place)a.push(esc(p.place));if(p.note)a.push(esc(p.note));return a.join(' · ')}
+function viewCal(){
+  var sportMonth=calM[curArea],sportDay=calD[curArea];
   var y=+sportMonth.slice(0,4),m=+sportMonth.slice(5,7)-1,first=new Date(y,m,1).getDay(),lead=(first+6)%7,dim=new Date(y,m+1,0).getDate();
   var h='<div class="cnav"><button type="button" data-act="smon" data-id="-1" aria-label="Vorheriger Monat">‹</button><b>'+MONL[m]+' '+y+'</b><button type="button" data-act="smon" data-id="1" aria-label="Nächster Monat">›</button></div><div class="cal">';
   WDS.forEach(function(w){h+='<div class="wh">'+w[1]+'</div>'});
@@ -983,27 +987,31 @@ function viewSport(){
   h+='<div class="lab" style="margin-top:6px">'+WDL[pd.getDay()]+', '+pd.getDate()+'. '+MONL[pd.getMonth()]+'</div>';
   if(!sel.length)h+='<p class="none" style="padding:8px 2px">Nichts geplant.</p>';
   sel.forEach(function(p){var on=(p.done||[]).indexOf(sportDay)>=0;
-    h+='<div class="grow'+(on?' d':'')+'"><button class="chk" type="button" data-act="ptoggle" data-id="'+p.id+'" aria-label="Erledigt"><i></i></button><button class="lt" type="button" data-act="pedit" data-id="'+p.id+'"><b>'+esc(p.title)+'</b>'+(p.note?'<small>'+esc(p.note)+'</small>':'')+'</button></div>'});
-  h+='<div class="lab">Mein Plan</div>';
-  var all=ofKind('plan').sort(function(a,b){return (a.title||'')<(b.title||'')?-1:1});
-  all.forEach(function(p){h+='<button class="ln" type="button" data-act="pedit" data-id="'+p.id+'"><span class="lt">'+esc(p.title)+'<small>'+(daysTxt(p.days)||'Keine Tage gewählt')+'</small></span></button>'});
-  h+='<button class="ln add" type="button" data-act="pnew"><span class="lt">+ Training hinzufügen</span></button>';
+    h+='<div class="grow'+(on?' d':'')+'"><button class="chk" type="button" data-act="ptoggle" data-id="'+p.id+'" aria-label="Erledigt"><i></i></button><button class="lt" type="button" data-act="pedit" data-id="'+p.id+'"><b>'+(p.time?esc(p.time)+' · ':'')+esc(p.title)+'</b>'+(pdet(p)?'<small>'+pdet(p)+'</small>':'')+'</button></div>'});
+  h+='<div class="lab">'+(curArea==='musik'?'Alle Termine':'Mein Plan')+'</div>';
+  var all=ofKind('plan').filter(function(p){return (p.area||'sport')===curArea}).sort(function(a,b){return ((a.date||'')+(a.title||''))<((b.date||'')+(b.title||''))?-1:1});
+  all.forEach(function(p){h+='<button class="ln" type="button" data-act="pedit" data-id="'+p.id+'"><span class="lt">'+esc(p.title)+'<small>'+(p.date?fd(p.date)+(p.days&&p.days.length?' · ':''):'')+(daysTxt(p.days)||(p.date?'':'Keine Tage gewählt'))+(p.time?' · '+esc(p.time):'')+'</small></span></button>'});
+  h+='<button class="ln add" type="button" data-act="pnew"><span class="lt">+ '+(curArea==='musik'?'Termin hinzufügen':'Training hinzufügen')+'</span></button>';
   return h;
 }
 function openPlan(id){
-  var p=id?items[id]:{title:'',days:[],note:''};if(!p)return;
-  document.getElementById('sheet').innerHTML='<h3 id="shTitle">'+(id?'Training':'Neues Training')+'</h3>'
-   +'<div class="field"><label for="p-title">Name</label><input id="p-title" placeholder="z. B. Yoga" autocomplete="off" value="'+esc(p.title)+'"></div>'
-   +'<div class="field" style="margin-bottom:6px"><label>Wochentage</label></div><div class="wds">'+WDS.map(function(w){return '<label><input type="checkbox" value="'+w[0]+'"'+((p.days||[]).indexOf(w[0])>=0?' checked':'')+'><span>'+w[1]+'</span></label>'}).join('')+'</div>'
-   +'<div class="field"><label for="p-note">Notiz</label><input id="p-note" placeholder="z. B. 60 Min, Kurs um 18 Uhr" autocomplete="off" value="'+esc(p.note||'')+'"></div>'
+  var p=id?items[id]:{title:'',days:[],note:'',time:'',date:'',place:''};if(!p)return;
+  var mu=curArea==='musik';
+  document.getElementById('sheet').innerHTML='<h3 id="shTitle">'+(id?(mu?'Termin':'Training'):(mu?'Neuer Termin':'Neues Training'))+'</h3>'
+   +'<div class="field"><label for="p-title">Name</label><input id="p-title" placeholder="'+(mu?'z. B. Konferenz, Vorspiel':'z. B. Yoga')+'" autocomplete="off" value="'+esc(p.title)+'"></div>'
+   +'<div class="two"><div class="field"><label for="p-time">Uhrzeit</label><input id="p-time" type="time" value="'+esc(p.time||'')+'"></div><div class="field"><label for="p-date">Einmalig am</label><input id="p-date" type="date" value="'+esc(p.date||'')+'"></div></div>'
+   +'<div class="field" style="margin-bottom:6px"><label>Oder jede Woche am</label></div><div class="wds">'+WDS.map(function(w){return '<label><input type="checkbox" value="'+w[0]+'"'+((p.days||[]).indexOf(w[0])>=0?' checked':'')+'><span>'+w[1]+'</span></label>'}).join('')+'</div>'
+   +(mu?'<div class="field"><label for="p-place">Ort</label><input id="p-place" placeholder="z. B. Stadt, Raum" autocomplete="off" value="'+esc(p.place||'')+'"></div>':'')
+   +'<div class="field"><label for="p-note">Notiz</label><input id="p-note" placeholder="'+(mu?'z. B. Noten mitbringen':'z. B. 60 Min, Kurs um 18 Uhr')+'" autocomplete="off" value="'+esc(p.note||'')+'"></div>'
    +'<div class="acts"><button class="btn primary" type="button" data-act="psave" data-id="'+(id||'')+'">Speichern</button><button class="btn" type="button" data-act="close">Abbrechen</button>'+(id?'<button class="btn danger" type="button" data-act="pdel" data-id="'+id+'">Löschen</button>':'')+'</div>';
   document.getElementById('scrim').classList.add('on');
 }
 function savePlan(id){
   var t=document.getElementById('p-title').value.trim();if(!t){toast('Bitte gib einen Namen ein.');return}
-  var days=[].slice.call(document.querySelectorAll('.wds input:checked')).map(function(x){return +x.value});
+  var days=[].slice.call(document.querySelectorAll('.wds input:checked')).map(function(x){return +x.value}),dt=document.getElementById('p-date').value;
+  if(!days.length&&!dt){toast('Wähle einen Wochentag oder ein Datum.');return}
   var o=id?Object.assign({},items[id]):mk({kind:'plan',done:[]});
-  o.kind='plan';o.title=t;o.days=days;o.note=document.getElementById('p-note').value.trim();
+  o.kind='plan';o.area=id?(o.area||'sport'):curArea;o.title=t;o.days=days;o.date=dt;o.time=document.getElementById('p-time').value;var pl=document.getElementById('p-place');o.place=pl?pl.value.trim():(o.place||'');o.note=document.getElementById('p-note').value.trim();
   put(id||uid(),o);closeSheet();
 }
 var GG=[['main','Familie'],['friends','Freunde'],['family','Weitere Familie']];
@@ -1210,7 +1218,7 @@ document.addEventListener('click',function(e){
   else if(a==='promote'){var t=items[id];if(t){var n=Object.assign({},t);n.kind='task';put(id,n);toast('Jetzt als Aufgabe in „'+CAT[n.cat].n+'“')}}
   else if(a==='ai')sortWithClaude();
   else if(a==='save')saveSheet(id);
-  else if(a==='new'){if(tab==='sport')openPlan('');else if(tab==='gifts')openGiftEdit('');else if(tab==='budget')openSpend('');else if(tab==='wish')openWish('');else openNew(id||'')}
+  else if(a==='new'){if(tab==='sport'||tab==='musik')openPlan('');else if(tab==='gifts')openGiftEdit('');else if(tab==='budget')openSpend('');else if(tab==='wish')openWish('');else openNew(id||'')}
   else if(a==='bmon'){var yy=+spendMonth.slice(0,4),mm=+spendMonth.slice(5,7)-1+(+id);yy+=Math.floor(mm/12);mm=((mm%12)+12)%12;var nm=yy+'-'+pad(mm+1);if(nm>=BMIN){spendMonth=nm;render()}}
   else if(a==='fintab'){finTab=id;render()}
   else if(a==='drill')openDrill(id);
@@ -1260,9 +1268,9 @@ document.addEventListener('click',function(e){
   else if(a==='mmonth'){moneyMonth=shiftMonth(moneyMonth,+id);render()}
   else if(a==='macct'){moneyAcct=id;render()}
   else if(a==='mimport')document.getElementById('csv').click();
-  else if(a==='sday'){sportDay=id;render()}
-  else if(a==='smon'){var sy=+sportMonth.slice(0,4),sm=+sportMonth.slice(5,7)-1+(+id);sy+=Math.floor(sm/12);sm=((sm%12)+12)%12;sportMonth=sy+'-'+pad(sm+1);render()}
-  else if(a==='ptoggle'){var pp=items[id];if(pp){var pn=Object.assign({},pp),dl=(pn.done||[]).slice(),ix=dl.indexOf(sportDay);if(ix>=0)dl.splice(ix,1);else dl.push(sportDay);pn.done=dl;put(id,pn)}}
+  else if(a==='sday'){calD[curArea]=id;render()}
+  else if(a==='smon'){var sy=+calM[curArea].slice(0,4),sm=+calM[curArea].slice(5,7)-1+(+id);sy+=Math.floor(sm/12);sm=((sm%12)+12)%12;calM[curArea]=sy+'-'+pad(sm+1);render()}
+  else if(a==='ptoggle'){var pp=items[id];if(pp){var pn=Object.assign({},pp),dl=(pn.done||[]).slice(),ix=dl.indexOf(calD[curArea]);if(ix>=0)dl.splice(ix,1);else dl.push(calD[curArea]);pn.done=dl;put(id,pn)}}
   else if(a==='pnew')openPlan('');
   else if(a==='pedit')openPlan(id);
   else if(a==='psave')savePlan(id);
