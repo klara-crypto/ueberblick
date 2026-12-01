@@ -351,7 +351,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=31;
+var BUILD=32;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -988,9 +988,9 @@ function openSheet(id){
    +'<div class="field"><label for="f-title">Titel</label><input id="f-title" value="'+esc(t.title)+'"></div>'
    +'<div class="two"><div class="field"><label for="f-cat">Bereich</label><select id="f-cat">'+opts+'</select></div></div>'
    +'<div class="two"><div class="field"><label for="f-due">Datum</label><input id="f-due" type="date" value="'+esc(t.due||'')+'"></div><div class="field"><label for="f-rep">Wiederholen</label><select id="f-rep">'+reps+'</select></div></div>'
-   +'<div class="two"><div class="field"><label for="f-stay">Station</label><select id="f-stay">'+sopts+'</select></div><div class="field"><label for="f-grp">Gruppe</label><select id="f-grp"><option value="">Automatisch</option>'+GRP.map(function(g){return '<option value="'+g[0]+'"'+(t.grp===g[0]?' selected':'')+'>'+g[1]+'</option>'}).join('')+'</select></div></div>'
+   +'<div class="field"><label for="f-stay">Station</label><select id="f-stay">'+sopts+'</select></div>'
    +'<div class="field"><label for="f-after">Wartet auf (mehrere möglich)</label><select id="f-after" multiple size="4">'+aopts+'</select></div>'
-   +'<div class="two"><div class="field"><label for="f-amt">Betrag in Euro</label><input id="f-amt" inputmode="decimal" value="'+(t.amount?String(t.amount).replace('.',','):'')+'"></div><div class="field"><label for="f-link">Link</label><input id="f-link" inputmode="url" placeholder="https://" value="'+esc(t.link||'')+'"></div></div>'
+   +(t.cat==='geld'||t.amount?'<div class="two"><div class="field"><label for="f-amt">Betrag in Euro</label><input id="f-amt" inputmode="decimal" value="'+(t.amount?String(t.amount).replace('.',','):'')+'"></div><div class="field"><label for="f-link">Link</label><input id="f-link" inputmode="url" placeholder="https://" value="'+esc(t.link||'')+'"></div></div>':'<div class="field"><label for="f-link">Link</label><input id="f-link" inputmode="url" placeholder="https://" value="'+esc(t.link||'')+'"></div>')
    +'</div></details>'
    +'<div class="acts"><button class="btn primary" type="button" data-act="save" data-id="'+id+'">Speichern</button><button class="btn" type="button" data-act="close">Abbrechen</button><button class="btn danger" type="button" data-act="del" data-id="'+id+'">Löschen</button></div>';
   document.getElementById('scrim').classList.add('on');
@@ -1060,9 +1060,9 @@ function saveSheet(id){
   n.title=document.getElementById('f-title').value.trim()||t.title;
   n.cat=document.getElementById('f-cat').value;n.kind='task';
   n.due=document.getElementById('f-due').value;n.repeat=document.getElementById('f-rep').value;
-  n.stay=document.getElementById('f-stay').value;n.grp=document.getElementById('f-grp').value;
+  n.stay=document.getElementById('f-stay').value;
   n.after=Array.prototype.filter.call(document.getElementById('f-after').options,function(o){return o.selected}).map(function(o){return o.value});
-  var a=parseFloat(document.getElementById('f-amt').value.replace(/\./g,'').replace(',','.'));n.amount=isNaN(a)?null:a;
+  var fa=document.getElementById('f-amt');if(fa){var a=parseFloat(fa.value.replace(/\./g,'').replace(',','.'));n.amount=isNaN(a)?null:a}
   n.link=document.getElementById('f-link').value.trim();n.note=document.getElementById('f-note').value.trim();
   n.focus=document.getElementById('f-focus').checked;n.doing=document.getElementById('f-doing').checked;
   put(id,n);closeSheet();
