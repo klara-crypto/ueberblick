@@ -208,6 +208,8 @@ a{color:var(--ink);font-weight:500;text-underline-offset:3px}
 .ln{display:flex;align-items:center;width:100%;text-align:left;border:0;background:none;padding:13px 2px;border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent);font:400 15px var(--font);color:var(--ink)}
 .ln .lt{flex:1;min-width:0}.ln .lt small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.ln b{font-weight:500;white-space:nowrap;padding-left:10px}
 .ln .mut,.ln b.mut{color:var(--muted);font-weight:400}.ln.add .lt{color:var(--muted)}.ln.d .lt{color:var(--muted)}
+.ln.d .chk i{background:var(--deep);border-color:var(--deep)}
+.ln.d .chk i::after{content:"";position:absolute;left:7px;top:2px;width:6px;height:12px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .ln.col{display:block}.ln .row2{display:flex;justify-content:space-between;align-items:center}
 .chart{background:none;padding:6px 0 0}
 .bizc{background:color-mix(in srgb,var(--deep) 12%,var(--surface));padding-bottom:6px}
@@ -349,7 +351,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=30;
+var BUILD=31;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -731,7 +733,7 @@ function viewBudget(){
     function sum(id){var t=0,n=0;ins.forEach(function(x){if(x.sc===id){t+=+x.amount||0;n++}});return [t,n]}
     BI.forEach(function(i){var q=sum(i.id);
       if(i.fix){var on=q[0]>0;
-        h+='<div class="ln'+(on?' d':'')+'"><button class="chk" type="button" data-act="intoggle" data-id="'+i.id+'" aria-label="Erhalten abhaken"><i></i></button><span class="lt" style="margin-left:12px">'+i.e+' '+i.n+'</span><b>'+eur(on?q[0]:i.min)+'</b></div>';return}
+        h+='<button class="ln'+(on?' d':'')+'" type="button" data-act="intoggle" data-id="'+i.id+'" aria-label="Erhalten abhaken"><span class="chk"><i></i></span><span class="lt" style="margin-left:12px">'+i.e+' '+i.n+'<small>'+(on?'erhalten':'noch offen')+'</small></span><b>'+eur(on?q[0]:i.min)+'</b></button>';return}
       h+='<button class="ln" type="button" data-act="drill" data-id="in:'+i.id+'"><span class="lt">'+i.e+' '+i.n+(q[1]?'<small>'+q[1]+(q[1]===1?' Eintrag':' Einträge')+'</small>':'')+'</span><b>'+(q[0]?eur(q[0]):'<span class="mut">+</span>')+'</b></button>'});
     return h+recent(ins.filter(function(x){return x.sc!=='oma'&&x.sc!=='papa'}),true,'in');
   }
