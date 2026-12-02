@@ -322,6 +322,9 @@ h2 small{border:0;padding:0;margin-left:auto}
 .cal .dd{display:block;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--deep);margin:4px auto 0}
 .cal .dd.full{background:var(--deep)}
 .cal .dd.none{border-color:transparent}
+.cal .dots{display:flex;justify-content:center;gap:3px;margin-top:4px;height:8px}.cal .dots .dd{margin:0}
+.leg{display:flex;gap:16px;font-size:12px;color:var(--muted);margin:-4px 0 8px}.leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
+.grow .sb{width:4px;align-self:stretch;margin:10px 0;border-radius:2px;background:var(--c,var(--deep));flex:none;margin-right:4px}
 .cnav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 6px}
 .cnav b{font:600 20px var(--font)}.cnav button{border:0;background:none;font-size:26px;padding:4px 14px;color:var(--ink)}
 .wds{display:flex;gap:5px;margin-bottom:12px}.wds label{flex:1}.wds input{display:none}
@@ -332,7 +335,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 .grow .lt{flex:1;min-width:0;text-align:left;border:0;background:none;padding:12px 2px;font:400 15px var(--font);color:var(--ink)}
 .grow .lt small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .grow.d .lt b{font-weight:400;color:var(--muted);text-decoration:line-through}
-.grow.d .chk i{background:var(--deep);border-color:var(--deep)}
+.grow.d .chk i{background:var(--c,var(--deep));border-color:var(--c,var(--deep))}
 .grow.d .chk i::after{content:"";position:absolute;left:7px;top:2px;width:6px;height:12px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
 </style>
 </head>
@@ -354,7 +357,7 @@ h2 small{border:0;padding:0;margin-left:auto}
     <button role="tab" type="button" data-tab="today" aria-selected="true"><span class="ic">🌤️</span>Heute</button>
     <button role="tab" type="button" data-tab="all" aria-selected="false"><span class="ic">🗂️</span>Projekte</button>
     <button role="tab" type="button" data-tab="sport" style="display:none" aria-selected="false"><span class="ic">🧘</span>Sport</button>
-    <button role="tab" type="button" data-tab="musik" style="display:none" aria-selected="false"><span class="ic">🎼</span>Musik</button>
+    <button role="tab" type="button" data-tab="musik" style="display:none" aria-selected="false"><span class="ic">🎼</span>Arbeit</button>
     <button role="tab" type="button" data-tab="gifts" style="display:none" aria-selected="false"><span class="ic">🎁</span>Geschenke</button>
     <button role="tab" type="button" data-tab="budget" aria-selected="false"><span class="ic">💶</span>Ausgaben</button>
     <button role="tab" type="button" data-tab="trip" aria-selected="false"><span class="ic">✈️</span>Reisen</button>
@@ -376,7 +379,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=36;
+var BUILD=37;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -955,7 +958,7 @@ function viewTrip(){
 }
 function render(){
   var hr=new Date().getHours(),gr=hr<11?'Guten Morgen ☀️':hr<18?'Hallo 🌸':'Guten Abend 🌙';document.getElementById('date').textContent=gr+(window.PROFILE==='mama'?', Annette':', Klara')+' · '+WDL[new Date().getDay()]+', '+new Date().getDate()+'. '+MONL[new Date().getMonth()];
-  var cur=window.PROFILE==='mama'?null:curStay(),titles={musik:'Musikschule',sport:'Sport',gifts:'Geschenke',budget:'Ausgaben',wish:'Irgendwann',today:'Dein Tag',all:'Deine Projekte',ideas:'Unsortiert',trip:'Unterwegs',money:'Geld'};
+  var cur=window.PROFILE==='mama'?null:curStay(),titles={musik:'Arbeit',sport:'Sport',gifts:'Geschenke',budget:'Ausgaben',wish:'Irgendwann',today:'Dein Tag',all:'Deine Projekte',ideas:'Unsortiert',trip:'Unterwegs',money:'Geld'};
   document.getElementById('h1').textContent=titles[tab];
   document.getElementById('where').innerHTML=cur?cur.f+' <b>'+esc(cur.n)+'</b>, Tag '+(Math.min(diff(cur.s,TD)+1,Math.max(diff(cur.s,cur.e),1)))+' von '+Math.max(diff(cur.s,cur.e),1):'';
   if(tab==='sport'||tab==='musik')curArea=tab;
@@ -973,7 +976,13 @@ var WDS=[[1,'Mo'],[2,'Di'],[3,'Mi'],[4,'Do'],[5,'Fr'],[6,'Sa'],[0,'So']];
 function ofKind(k){return Object.keys(items).filter(function(id){return items[id].kind===k}).map(function(id){return Object.assign({id:id},items[id])})}
 function plansOn(ds){var wd=parse(ds).getDay();return ofKind('plan').filter(function(p){return (p.area||'sport')===curArea&&((p.days||[]).indexOf(wd)>=0||p.date===ds)}).sort(function(a,b){return ((a.time||'')+(a.title||''))<((b.time||'')+(b.title||''))?-1:1})}
 function daysTxt(d){return WDS.filter(function(w){return (d||[]).indexOf(w[0])>=0}).map(function(w){return w[1]}).join(', ')}
+var SUBS={schule:{n:'Musikschule',c:'var(--c-musik)'},klavier:{n:'Klavier & Gesang',c:'var(--c-unterricht)'}};
+function subOf(p){return (p.area||'sport')==='musik'?(SUBS[p.sub]?p.sub:'schule'):''}
+function subCol(p){var k=subOf(p);return k?SUBS[k].c:'var(--deep)'}
+function nextOcc(p){if(p.date&&!(p.days&&p.days.length))return p.date;var best=p.date&&p.date>=TD?p.date:'';for(var i=0;i<7&&(p.days||[]).length;i++){var d=addDays(TD,i);if(p.days.indexOf(parse(d).getDay())>=0){if(!best||d<best)best=d;break}}return best||p.date||'9999'}
+function planSort(a,b){var x=nextOcc(a),y=nextOcc(b),pa=x<TD,pb=y<TD;if(pa!==pb)return pa?1:-1;if(x!==y)return x<y?-1:1;var t=(a.time||'')+(a.title||''),u=(b.time||'')+(b.title||'');return t<u?-1:1}
 function pdet(p){var a=[];if(p.place)a.push(esc(p.place));if(p.note)a.push(esc(p.note));return a.join(' · ')}
+function dotsFor(pl,ds){if(!pl.length)return '';var g={};pl.forEach(function(p){var k=subOf(p)||'x';(g[k]=g[k]||[]).push(p)});return Object.keys(g).map(function(k){var c=subCol(g[k][0]),full=g[k].every(function(p){return (p.done||[]).indexOf(ds)>=0});return '<i class="dd'+(full?' full':'')+'" style="border-color:'+c+(full?';background:'+c:'')+'"></i>'}).join('')}
 function viewCal(){
   var sportMonth=calM[curArea],sportDay=calD[curArea];
   var y=+sportMonth.slice(0,4),m=+sportMonth.slice(5,7)-1,first=new Date(y,m,1).getDay(),lead=(first+6)%7,dim=new Date(y,m+1,0).getDate();
@@ -981,16 +990,17 @@ function viewCal(){
   WDS.forEach(function(w){h+='<div class="wh">'+w[1]+'</div>'});
   for(var i=0;i<lead;i++)h+='<button class="off" type="button" tabindex="-1"></button>';
   for(var d=1;d<=dim;d++){var ds=y+'-'+pad(m+1)+'-'+pad(d),pl=plansOn(ds),dn=pl.filter(function(p){return (p.done||[]).indexOf(ds)>=0}).length;
-    h+='<button type="button" data-act="sday" data-id="'+ds+'" class="'+(ds===TD?'td ':'')+(ds===sportDay?'sel':'')+'">'+d+'<i class="dd '+(!pl.length?'none':dn===pl.length?'full':'')+'"></i></button>'}
+    h+='<button type="button" data-act="sday" data-id="'+ds+'" class="'+(ds===TD?'td ':'')+(ds===sportDay?'sel':'')+'">'+d+'<span class="dots">'+dotsFor(pl,ds)+'</span></button>'}
   h+='</div>';
+  if(curArea==='musik')h+='<div class="leg">'+Object.keys(SUBS).map(function(k){return '<span><i style="background:'+SUBS[k].c+'"></i>'+SUBS[k].n+'</span>'}).join('')+'</div>';
   var pd=parse(sportDay),sel=plansOn(sportDay);
   h+='<div class="lab" style="margin-top:6px">'+WDL[pd.getDay()]+', '+pd.getDate()+'. '+MONL[pd.getMonth()]+'</div>';
   if(!sel.length)h+='<p class="none" style="padding:8px 2px">Nichts geplant.</p>';
   sel.forEach(function(p){var on=(p.done||[]).indexOf(sportDay)>=0;
-    h+='<div class="grow'+(on?' d':'')+'"><button class="chk" type="button" data-act="ptoggle" data-id="'+p.id+'" aria-label="Erledigt"><i></i></button><button class="lt" type="button" data-act="pedit" data-id="'+p.id+'"><b>'+(p.time?esc(p.time)+' · ':'')+esc(p.title)+'</b>'+(pdet(p)?'<small>'+pdet(p)+'</small>':'')+'</button></div>'});
+    h+='<div class="grow'+(on?' d':'')+'" style="--c:'+subCol(p)+'"><button class="chk" type="button" data-act="ptoggle" data-id="'+p.id+'" aria-label="Erledigt"><i></i></button><button class="lt" type="button" data-act="pedit" data-id="'+p.id+'"><b>'+(p.time?esc(p.time)+' · ':'')+esc(p.title)+'</b>'+(pdet(p)?'<small>'+pdet(p)+'</small>':'')+'</button></div>'});
   h+='<div class="lab">'+(curArea==='musik'?'Alle Termine':'Mein Plan')+'</div>';
-  var all=ofKind('plan').filter(function(p){return (p.area||'sport')===curArea}).sort(function(a,b){return ((a.date||'')+(a.title||''))<((b.date||'')+(b.title||''))?-1:1});
-  all.forEach(function(p){h+='<button class="ln" type="button" data-act="pedit" data-id="'+p.id+'"><span class="lt">'+esc(p.title)+'<small>'+(p.date?fd(p.date)+(p.days&&p.days.length?' · ':''):'')+(daysTxt(p.days)||(p.date?'':'Keine Tage gewählt'))+(p.time?' · '+esc(p.time):'')+'</small></span></button>'});
+  var all=ofKind('plan').filter(function(p){return (p.area||'sport')===curArea}).sort(planSort);
+  all.forEach(function(p){var nx=nextOcc(p),wk=p.days&&p.days.length;h+='<button class="ln" type="button" data-act="pedit" data-id="'+p.id+'" style="--c:'+subCol(p)+'"><i style="width:4px;align-self:stretch;border-radius:2px;background:'+subCol(p)+';margin-right:12px;flex:none"></i><span class="lt">'+esc(p.title)+'<small>'+(wk?'jede Woche '+daysTxt(p.days):fd(p.date))+(wk&&nx<'9999'?' · nächster '+fd(nx):'')+(p.time?' · '+esc(p.time):'')+(subOf(p)?' · '+SUBS[subOf(p)].n:'')+'</small></span></button>'});
   h+='<button class="ln add" type="button" data-act="pnew"><span class="lt">+ '+(curArea==='musik'?'Termin hinzufügen':'Training hinzufügen')+'</span></button>';
   return h;
 }
@@ -1001,6 +1011,7 @@ function openPlan(id){
    +'<div class="field"><label for="p-title">Name</label><input id="p-title" placeholder="'+(mu?'z. B. Konferenz, Vorspiel':'z. B. Yoga')+'" autocomplete="off" value="'+esc(p.title)+'"></div>'
    +'<div class="two"><div class="field"><label for="p-time">Uhrzeit</label><input id="p-time" type="time" value="'+esc(p.time||'')+'"></div><div class="field"><label for="p-date">Einmalig am</label><input id="p-date" type="date" value="'+esc(p.date||'')+'"></div></div>'
    +'<div class="field" style="margin-bottom:6px"><label>Oder jede Woche am</label></div><div class="wds">'+WDS.map(function(w){return '<label><input type="checkbox" value="'+w[0]+'"'+((p.days||[]).indexOf(w[0])>=0?' checked':'')+'><span>'+w[1]+'</span></label>'}).join('')+'</div>'
+   +(mu?'<div class="field"><label for="p-sub">Bereich</label><select id="p-sub">'+Object.keys(SUBS).map(function(k){return '<option value="'+k+'"'+(subOf(p.area?p:Object.assign({area:"musik"},p))===k?' selected':'')+'>'+SUBS[k].n+'</option>'}).join('')+'</select></div>':'')
    +(mu?'<div class="field"><label for="p-place">Ort</label><input id="p-place" placeholder="z. B. Stadt, Raum" autocomplete="off" value="'+esc(p.place||'')+'"></div>':'')
    +'<div class="field"><label for="p-note">Notiz</label><input id="p-note" placeholder="'+(mu?'z. B. Noten mitbringen':'z. B. 60 Min, Kurs um 18 Uhr')+'" autocomplete="off" value="'+esc(p.note||'')+'"></div>'
    +'<div class="acts"><button class="btn primary" type="button" data-act="psave" data-id="'+(id||'')+'">Speichern</button><button class="btn" type="button" data-act="close">Abbrechen</button>'+(id?'<button class="btn danger" type="button" data-act="pdel" data-id="'+id+'">Löschen</button>':'')+'</div>';
@@ -1011,7 +1022,7 @@ function savePlan(id){
   var days=[].slice.call(document.querySelectorAll('.wds input:checked')).map(function(x){return +x.value}),dt=document.getElementById('p-date').value;
   if(!days.length&&!dt){toast('Wähle einen Wochentag oder ein Datum.');return}
   var o=id?Object.assign({},items[id]):mk({kind:'plan',done:[]});
-  o.kind='plan';o.area=id?(o.area||'sport'):curArea;o.title=t;o.days=days;o.date=dt;o.time=document.getElementById('p-time').value;var pl=document.getElementById('p-place');o.place=pl?pl.value.trim():(o.place||'');o.note=document.getElementById('p-note').value.trim();
+  o.kind='plan';o.area=id?(o.area||'sport'):curArea;o.title=t;o.days=days;o.date=dt;o.time=document.getElementById('p-time').value;var sb=document.getElementById('p-sub');if(sb)o.sub=sb.value;var pl=document.getElementById('p-place');o.place=pl?pl.value.trim():(o.place||'');o.note=document.getElementById('p-note').value.trim();
   put(id||uid(),o);closeSheet();
 }
 var GG=[['main','Familie'],['friends','Freunde'],['family','Weitere Familie']];
