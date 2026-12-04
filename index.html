@@ -379,7 +379,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=37;
+var BUILD=38;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -576,7 +576,7 @@ function remove(id){
   if(store){var ref=store.collection('tasks').doc(id);chain[id]=(chain[id]||Promise.resolve()).then(function(){return ref.delete()}).catch(function(){toast('Löschen hat nicht geklappt.')})}
   else lsSave();
 }
-function list(){return Object.keys(items).map(function(id){var t=items[id];var o=Object.assign({id:id},t);if(o.cat==='geld')o.cat='privat';return o}).filter(function(t){return t.kind!=='idea'&&t.kind!=='date'&&t.kind!=='wish'&&t.kind!=='spend'&&t.kind!=='cfg'&&t.kind!=='plan'&&t.kind!=='gift'&&t.kind!=='giftperson'})}
+function list(){return Object.keys(items).map(function(id){var t=items[id];var o=Object.assign({id:id},t);if(o.cat==='geld')o.cat='privat';return o}).filter(function(t){return t.kind!=='idea'&&t.kind!=='date'&&t.kind!=='wish'&&t.kind!=='spend'&&t.kind!=='cfg'&&t.kind!=='plan'&&t.kind!=='gift'&&t.kind!=='giftperson'&&t.kind!=='helper'})}
 function isCmd(t){return /outreach\s+mit\s+otto/i.test(t.title||'')}
 function runState(t){var r=t.run;return r&&r.day===TD?r:null}
 function runPill(t){
@@ -651,6 +651,7 @@ function viewToday(){
   if(!over.length&&!now.length&&!doing.length&&!week.length)h+='<div class="empty" style="margin-top:18px">Nichts Dringendes. Genieß deinen Tag ☕️</div>';
   h+=fold('later','Danach',later,false);
   h+=fold('wait','Wartet',wait,false);
+  if(window.PROFILE!=='mama')h+=helpersHTML();
   return h;
 }
 function nextDue(arr){var d=arr.filter(function(t){return t.due&&t.kind==='task'}).map(function(t){return t.due}).sort()[0];return d?rel(d):''}
@@ -1072,6 +1073,52 @@ function seedMama(){
   put('plan-longrun',mk({kind:'plan',title:'Long Run',days:[0],note:'',done:[]}));
   [['papi','Papi'],['oma','Oma'],['clara','Clara'],['julia','Julia'],['florian','Florian']].forEach(function(x,i){put('gp-'+x[0],mk({kind:'giftperson',name:x[1],grp:'main',ord:i}))});
 }
+
+/* ---------- Helfer: Otto und Ina ohne Aufgabe ---------- */
+function ottoItem(){return items['helper-otto']||null}
+function ottoState(){var o=ottoItem(),r=o&&o.run;return r||null}
+function inaItems(){return ofKind('helper').filter(function(x){return x.helper==='ina'&&!x.draft}).sort(function(a,b){return (b.reviewAt||'')<(a.reviewAt||'')?-1:1})}
+function helpersHTML(){
+  var r=ottoState(),os=r?(r.st==='pending'?'Otto ist dran':(r.st==='done'?'Fertig'+(r.note?': '+esc(r.note):''):'')):'Schaut, welche Antworten kamen';
+  var h='<details class="fold" data-k="help"'+(fo.help?' open':'')+'><summary>🛠️ Helfer</summary><div class="fb">';
+  h+='<button class="ln" type="button" data-act="otto"><span class="lt">🤖 Otto<small>'+os+'</small></span><b class="mut">›</b></button>';
+  h+='<button class="ln" type="button" data-act="inanew"><span class="lt">👀 Ina<small>Etwas zum Ablegen oder Prüfen schicken</small></span><b class="mut">›</b></button>';
+  inaItems().slice(0,6).forEach(function(x){var st=x.review==='pending'?'Bei Ina':x.review==='redo'?'Bitte überarbeiten':x.review==='ok'?'Abgelegt':'Entwurf';
+    h+='<button class="ln" type="button" data-act="inaopen" data-id="'+x.id+'"><span class="lt">'+esc(x.title||'Nachricht')+'<small>'+st+'</small></span></button>'});
+  return h+'</div></details>';
+}
+function openOtto(){
+  var r=ottoState(),h='<h3 id="shTitle">🤖 Otto</h3><p class="sum">Otto schaut nach, welche Antworten auf den Outreach reingekommen sind. Es wird kein neuer Outreach gemacht.</p>';
+  if(r&&r.st==='pending')h+='<div class="rev"><b>Otto ist dran</b><p>Wartet darauf, dass Otto sich meldet.</p><button class="btn" type="button" data-act="ottoreset">Zurücknehmen</button></div>';
+  else{if(r&&r.st==='done')h+='<div class="rev"><b>✓ Zuletzt fertig</b>'+(r.note?'<p>'+esc(r.note)+'</p>':'')+'</div>';
+    h+='<div class="acts" style="margin-top:12px"><button class="btn primary" type="button" data-act="ottogo">Antworten prüfen lassen</button></div>'}
+  h+='<div class="acts" style="margin-top:8px"><button class="btn" type="button" data-act="close">Schließen</button></div>';
+  document.getElementById('sheet').innerHTML=h;document.getElementById('scrim').classList.add('on');
+}
+function ottoSet(on){
+  var o=Object.assign({kind:'helper',helper:'otto',cat:'inbox',title:'Antworten prüfen',note:'Nur nachschauen, welche Antworten auf den Outreach reingekommen sind. Keinen neuen Outreach machen.',created:new Date().toISOString()},ottoItem()||{});
+  o.run=on?{st:'pending',at:new Date().toISOString(),note:''}:null;put('helper-otto',o);toast(on?'An Otto geschickt':'Zurückgenommen',2200);openOtto();
+}
+function openIna(id){
+  var t=items[id];if(!t)return;var r=t.review,locked=r==='pending'||r==='ok';
+  var h='<h3 id="shTitle">👀 Ina</h3>';
+  if(r==='pending')h+='<div class="rev"><b>Bei Ina</b><p>Wartet auf Rückmeldung.</p><button class="btn" type="button" data-act="inareset" data-id="'+id+'">Zurückholen</button></div>';
+  if(r==='redo')h+='<div class="rev"><b>↩ Ina bittet um Überarbeitung</b>'+(t.reviewNote?'<p>'+esc(t.reviewNote)+'</p>':'')+'</div>';
+  if(r==='ok')h+='<div class="rev"><b>✓ Von Ina abgelegt</b>'+(t.reviewNote?'<p>'+esc(t.reviewNote)+'</p>':'')+'</div>';
+  h+='<div class="field" style="margin-top:10px"><label for="ih-note">Was soll Ina tun?</label><textarea id="ih-note" rows="4" placeholder="z. B. Diese Screenshots ablegen oder diesen Text prüfen"'+(locked?' readonly':'')+'>'+esc(t.note||'')+'</textarea></div>';
+  var f=t.files||[];h+='<div class="field"><label>Dateien</label><div class="files">';
+  f.forEach(function(x,i){h+='<div class="file"><button class="fn" type="button" data-act="fopen" data-id="'+id+'" data-i="'+i+'">'+esc(x.name)+'</button><small>'+fmtSize(x.size)+'</small>'+(locked?'':'<button class="x" type="button" data-act="fdel" data-id="'+id+'" data-i="'+i+'" aria-label="Datei entfernen">×</button>')+'</div>'});
+  h+='</div>'+(locked?'':'<input type="file" id="f-up" multiple hidden><button class="btn" type="button" data-act="fup">+ Datei hochladen</button>')+'</div>';
+  h+='<div class="acts">'+(locked?'':'<button class="btn primary" type="button" data-act="hsend" data-id="'+id+'">An Ina schicken</button>')+'<button class="btn" type="button" data-act="inaclose" data-id="'+id+'">Schließen</button>'+(r==='ok'||r==='redo'||!r?'<button class="btn danger" type="button" data-act="inadel" data-id="'+id+'">Entfernen</button>':'')+'</div>';
+  document.getElementById('sheet').innerHTML=h;document.getElementById('scrim').classList.add('on');
+}
+function inaNew(){var id='ina-'+uid();put(id,{kind:'helper',helper:'ina',cat:'content',title:'',note:'',files:[],draft:true,created:new Date().toISOString()});openIna(id)}
+function inaSend(id){
+  var t=items[id];if(!t)return;var note=document.getElementById('ih-note').value.trim();
+  if(!note&&!(t.files&&t.files.length)){toast('Schreib kurz auf, was Ina tun soll, oder lade eine Datei hoch.');return}
+  var n=Object.assign({},t);n.note=note;n.title=(note||(t.files[0]&&t.files[0].name)||'Nachricht').split('\n')[0].slice(0,60);n.draft=false;n.review='pending';n.reviewAt=new Date().toISOString();n.reviewNote='';put(id,n);closeSheet();toast('An Ina geschickt',2200);
+}
+function inaClose(id){var t=items[id];if(t&&t.draft&&!(t.note||'').trim()&&!(t.files&&t.files.length))remove(id);else if(t&&t.draft){var n=Object.assign({},t);var e=document.getElementById('ih-note');if(e)n.note=e.value;put(id,n)}closeSheet()}
 /* ---------- Aktionen ---------- */
 var pending={};
 function softDone(id){
@@ -1196,7 +1243,7 @@ function uploadFiles(id,list){
   chainU.then(function(){
     if(added.length){var cur=items[id];if(cur){var n=Object.assign({},cur);n.files=(cur.files||[]).concat(added);put(id,n)}}
     if(!fails)toast(added.length+(added.length===1?' Datei':' Dateien')+' hochgeladen.',2500);
-    openSheet(id);
+    if(items[id]&&items[id].kind==='helper')openIna(id);else openSheet(id);
   });
 }
 function closeSheet(){document.getElementById('scrim').classList.remove('on')}
@@ -1258,7 +1305,7 @@ document.addEventListener('click',function(e){
   else if(a==='sddel'){var s2=stayById(stationSel),f2s=s2&&s2.docs&&s2.docs[+el.dataset.i];if(f2s&&confirm('„'+f2s.name+'“ wirklich entfernen?')){store.storage.rm(f2s.path).catch(function(){});s2.docs=s2.docs.filter(function(_,k){return k!==+el.dataset.i});saveStays()}}
   else if(a==='fup')document.getElementById('f-up').click();
   else if(a==='fopen'){var tt=items[id],ff=tt&&tt.files&&tt.files[+el.dataset.i];if(ff)store.storage.url(ff.path).then(function(u){window.open(u,'_blank')},function(){toast('Die Datei lässt sich gerade nicht öffnen.')})}
-  else if(a==='fdel'){var t2=items[id],f2=t2&&t2.files&&t2.files[+el.dataset.i];if(f2&&confirm('„'+f2.name+'“ wirklich entfernen?')){store.storage.rm(f2.path).catch(function(){});var n2=Object.assign({},t2);n2.files=t2.files.filter(function(_,k){return k!==+el.dataset.i});put(id,n2);openSheet(id)}}
+  else if(a==='fdel'){var t2=items[id],f2=t2&&t2.files&&t2.files[+el.dataset.i];if(f2&&confirm('„'+f2.name+'“ wirklich entfernen?')){store.storage.rm(f2.path).catch(function(){});var n2=Object.assign({},t2);n2.files=t2.files.filter(function(_,k){return k!==+el.dataset.i});put(id,n2);if(t2.kind==='helper')openIna(id);else openSheet(id)}}
   else if(a==='runstart')setRun(id,true);
   else if(a==='runreset')setRun(id,false);
   else if(a==='rvsend')setReview(id,'pending');
@@ -1296,11 +1343,20 @@ document.addEventListener('click',function(e){
   else if(a==='gedit')openGiftEdit(id);
   else if(a==='gsave'){var gt2=document.getElementById('g-title').value.trim();if(!gt2){toast('Bitte schreib eine Idee auf.');return}var g3=id?Object.assign({},items[id]):mk({kind:'gift',done:false});g3.kind='gift';g3.title=gt2;g3.person=document.getElementById('g-person').value;g3.note=document.getElementById('g-note').value.trim();put(id||uid(),g3);closeSheet()}
   else if(a==='gdel'){var gp=items[id]&&items[id].person;remove(id);if(gp&&items[gp])openPerson(gp);else closeSheet();toast('Gelöscht.')}
+  else if(a==='otto')openOtto();
+  else if(a==='ottogo')ottoSet(true);
+  else if(a==='ottoreset')ottoSet(false);
+  else if(a==='inanew')inaNew();
+  else if(a==='inaopen')openIna(id);
+  else if(a==='hsend')inaSend(id);
+  else if(a==='inaclose')inaClose(id);
+  else if(a==='inareset'){var it=items[id];if(it){var n3=Object.assign({},it);n3.review='';n3.draft=true;put(id,n3);openIna(id)}}
+  else if(a==='inadel'){var it2=items[id];if(it2&&it2.files)it2.files.forEach(function(f){store.storage.rm(f.path).catch(function(){})});remove(id);closeSheet();toast('Entfernt.')}
   else if(a==='close')closeSheet();
   else if(a==='del'){closeSheet();remove(id);toast('Gelöscht.')}
 });
 document.getElementById('sheet').addEventListener('change',function(e){
-  if(e.target.id==='f-up'){var sb2=document.querySelector('[data-act=save]');if(sb2&&e.target.files.length)uploadFiles(sb2.dataset.id,e.target.files);return}
+  if(e.target.id==='f-up'){var sb2=document.querySelector('[data-act=save],[data-act=hsend]');if(sb2&&e.target.files.length)uploadFiles(sb2.dataset.id,e.target.files);return}
   if(e.target.id!=='f-note')return;var b=document.querySelector('[data-act=save]');if(!b)return;var id=b.dataset.id,t=items[id];
   if(t){var n=Object.assign({},t);n.note=e.target.value.trim();put(id,n);toast('Notiz gespeichert',1200)}
 });
