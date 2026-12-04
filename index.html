@@ -379,7 +379,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=38;
+var BUILD=39;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -1079,9 +1079,7 @@ function ottoItem(){return items['helper-otto']||null}
 function ottoState(){var o=ottoItem(),r=o&&o.run;return r||null}
 function inaItems(){return ofKind('helper').filter(function(x){return x.helper==='ina'&&!x.draft}).sort(function(a,b){return (b.reviewAt||'')<(a.reviewAt||'')?-1:1})}
 function helpersHTML(){
-  var r=ottoState(),os=r?(r.st==='pending'?'Otto ist dran':(r.st==='done'?'Fertig'+(r.note?': '+esc(r.note):''):'')):'Schaut, welche Antworten kamen';
-  var h='<details class="fold" data-k="help"'+(fo.help?' open':'')+'><summary>🛠️ Helfer</summary><div class="fb">';
-  h+='<button class="ln" type="button" data-act="otto"><span class="lt">🤖 Otto<small>'+os+'</small></span><b class="mut">›</b></button>';
+  var h='<details class="fold" data-k="help"'+(fo.help?' open':'')+'><summary>👀 Ina</summary><div class="fb">';
   h+='<button class="ln" type="button" data-act="inanew"><span class="lt">👀 Ina<small>Etwas zum Ablegen oder Prüfen schicken</small></span><b class="mut">›</b></button>';
   inaItems().slice(0,6).forEach(function(x){var st=x.review==='pending'?'Bei Ina':x.review==='redo'?'Bitte überarbeiten':x.review==='ok'?'Abgelegt':'Entwurf';
     h+='<button class="ln" type="button" data-act="inaopen" data-id="'+x.id+'"><span class="lt">'+esc(x.title||'Nachricht')+'<small>'+st+'</small></span></button>'});
