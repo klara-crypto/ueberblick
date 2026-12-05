@@ -337,6 +337,15 @@ h2 small{border:0;padding:0;margin-left:auto}
 .grow.d .lt b{font-weight:400;color:var(--muted);text-decoration:line-through}
 .grow.d .chk i{background:var(--c,var(--deep));border-color:var(--c,var(--deep))}
 .grow.d .chk i::after{content:"";position:absolute;left:7px;top:2px;width:6px;height:12px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+
+.wk{margin:8px 0 14px}
+.wkr{display:flex;gap:12px;padding:9px 2px;align-items:flex-start;color:var(--muted)}
+.wkr i{width:12px;height:12px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);margin-top:4px;flex:none}
+.wkr b{display:block;font-weight:600;font-size:14px;color:var(--ink)}.wkr span{font-size:13px;line-height:1.35}
+.wkr.past{opacity:.55}.wkr.past i{background:var(--muted);border-color:var(--muted)}
+.wkr.on{color:var(--ink)}.wkr.on i{background:var(--c-content);border-color:var(--c-content);box-shadow:0 0 0 4px color-mix(in srgb,var(--c-content) 22%,transparent)}
+.wkr.on em{font-style:normal;font-size:10px;letter-spacing:.1em;background:var(--c-content);color:#fff;border-radius:8px;padding:2px 7px;margin-left:8px;vertical-align:1px}
+.cdh{display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 2px}.cdh b{font:600 17px var(--font)}.cdh small{color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -379,7 +388,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=39;
+var BUILD=40;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -606,6 +615,7 @@ function rowHTML(t,o){
   if(!o.hideCat)meta.push(chipHTML(c));
   if(d&&t.kind!=='date')meta.push('<span class="due '+(late?'late':d===TD?'today':'')+'">'+rel(d)+'</span>');
   if(t.kind==='date'&&d)meta.push('<span class="due '+(d===TD?'today':'')+'">'+rel(d)+(t.repeat==='yearly'?' · jährlich':'')+'</span>');
+  if(t.post&&!t.done)meta.push('<span>für '+fdw(t.post)+'</span>');
   if(t.amount)meta.push(eur(+t.amount));
   if(t.repeat&&t.repeat!=='none'&&t.kind!=='date')meta.push('↻ '+({daily:'täglich',monthly:'monatlich',yearly:'jährlich'}[t.repeat]||''));
   if(t.doing&&!t.done&&!o.hideDoing)meta.unshift('<span class="pill-doing">▶ In Arbeit</span>');
@@ -663,7 +673,8 @@ function viewAll(){
     var ideas=all.filter(function(t){return t.cat===catSel&&t.kind==='idea'&&!t.done});
     var h='<button class="back" type="button" data-act="back">‹ Alle Bereiche</button><div class="cathead" style="--c:var(--c-'+c.id+')"><b>'+c.e+' '+esc(c.n)+'</b></div><p class="sum">'+esc(c.d)+'</p><button class="btn" type="button" data-act="new" data-id="'+c.id+'" style="margin:4px 0 8px">+ Aufgabe in '+esc(c.n)+'</button>';
     if(catSel==='geld'){var s=0;open.forEach(function(t){if(t.amount)s+=+t.amount});if(s)h+='<p class="sum"><b>Offene Beträge: '+eur(s)+'</b></p>'}
-    h+=open.length?'<div class="list">'+open.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div>':'<div class="empty">Hier ist nichts offen.</div>';
+    if(catSel==='content')h+=contentDash(open);
+    else h+=open.length?'<div class="list">'+open.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div>':'<div class="empty">Hier ist nichts offen.</div>';
     if(ideas.length)h+=section('💡 Ideen',ideas,{hideCat:true,promote:true});
     if(done.length)h+='<details><summary>Erledigt ('+done.length+')</summary><div class="list" style="margin-top:6px">'+done.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div></details>';
     return h;
@@ -1117,6 +1128,37 @@ function inaSend(id){
   var n=Object.assign({},t);n.note=note;n.title=(note||(t.files[0]&&t.files[0].name)||'Nachricht').split('\n')[0].slice(0,60);n.draft=false;n.review='pending';n.reviewAt=new Date().toISOString();n.reviewNote='';put(id,n);closeSheet();toast('An Ina geschickt',2200);
 }
 function inaClose(id){var t=items[id];if(t&&t.draft&&!(t.note||'').trim()&&!(t.files&&t.files.length))remove(id);else if(t&&t.draft){var n=Object.assign({},t);var e=document.getElementById('ih-note');if(e)n.note=e.value;put(id,n)}closeSheet()}
+
+/* ---------- Content-Dashboard ---------- */
+var CTYPES=[['reel','🎬','Reel'],['short','📱','Short'],['karussell','🖼️','Karussell'],['location','📍','Location-Check']];
+var WSTEPS=[['Mo','Neue Aufgaben ansehen','Bis zu 3 Stück: Karussell (Texte und Fotos freigeben), Short (welche Clips fehlen), Vor der Kamera (dein Text Satz für Satz).'],
+ ['Mo–Fr','Filmen, fotografieren, hochladen','Alles bei der Aufgabe hochladen und auf „Kontrolle“ setzen. Ina prüft jeden Abend um 19 Uhr.'],
+ ['Fr','Alles hochgeladen','Bis hier sollte das Material komplett sein.'],
+ ['Sa früh','Reels und Shorts schneiden','Fertige Videos in „Fertig/Reel“ und „Fertig/Short“ legen.'],
+ ['Sa danach','Freigabe geben','Ina baut das Karussell und zeigt die Woche. Pro Beitrag Freigabe oder Änderung.']];
+function weekActive(now){var wd=now.getDay(),hr=now.getHours();if(wd===1)return [0,1];if(wd>=2&&wd<=4)return [1];if(wd===5)return [1,2];if(wd===6)return hr<12?[3]:[4];return []}
+function fdw(d){var x=parse(d);return WDL[x.getDay()].slice(0,2)+' '+pad(x.getDate())+'.'+pad(x.getMonth()+1)+'.'}
+function weekHTML(now){
+  var act=weekActive(now),first=act.length?act[0]:5,txt=act.length?WSTEPS[act[act.length-1]][1]:'Frei · am Montag geht es weiter';
+  var h='<details class="fold" data-k="cweek"'+(fo.cweek===false?'':' open')+'><summary>📍 Jetzt: '+esc(txt)+'</summary><div class="wk">';
+  WSTEPS.forEach(function(w,i){var on=act.indexOf(i)>=0,past=!on&&i<first&&act.length>0;
+    h+='<div class="wkr'+(on?' on':'')+(past?' past':'')+'"><i></i><div><b>'+w[0]+' · '+w[1]+(on?'<em>JETZT</em>':'')+'</b><span>'+w[2]+'</span></div></div>'});
+  h+='<div class="wkr"><i></i><div><b>Nebenbei</b><span>Stories spontan. Etwa alle 3 Tage erinnert dich die App an eine Rezept-Story.</span></div></div></div></details>';
+  return h;
+}
+function contentDash(open){
+  var h=weekHTML(new Date());
+  function srt(a,b){return ((a.due||'9999')+(a.post||''))<((b.due||'9999')+(b.post||''))?-1:1}
+  var rest=open.slice();
+  CTYPES.forEach(function(c){
+    var mine=open.filter(function(t){return t.ctype===c[0]}).sort(srt);rest=rest.filter(function(t){return t.ctype!==c[0]});
+    if(c[0]==='location'&&!mine.length)return;
+    h+='<div class="cdh"><b>'+c[1]+' '+c[2]+'</b><small>'+(mine.length?mine.length+' offen':'nichts offen')+'</small></div>';
+    if(mine.length)h+='<div class="list">'+mine.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div>';
+  });
+  if(rest.length)h+='<div class="cdh"><b>Sonstiges</b><small>ohne Art · '+rest.length+'</small></div><div class="list">'+rest.sort(srt).map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div>';
+  return h;
+}
 /* ---------- Aktionen ---------- */
 var pending={};
 function softDone(id){
@@ -1177,6 +1219,7 @@ function openSheet(id){
    +'<details><summary>Titel, Bereich, Datum und mehr</summary><div style="margin-top:10px">'
    +'<div class="field"><label for="f-title">Titel</label><input id="f-title" value="'+esc(t.title)+'"></div>'
    +'<div class="two"><div class="field"><label for="f-cat">Bereich</label><select id="f-cat">'+opts+'</select></div></div>'
+   +(t.cat==='content'||t.ctype?'<div class="two"><div class="field"><label for="f-ctype">Art</label><select id="f-ctype"><option value="">–</option>'+CTYPES.map(function(c){return '<option value="'+c[0]+'"'+(t.ctype===c[0]?' selected':'')+'>'+c[2]+'</option>'}).join('')+'</select></div><div class="field"><label for="f-post">Veröffentlichung</label><input id="f-post" type="date" value="'+esc(t.post||'')+'"></div></div>':'')
    +'<div class="two"><div class="field"><label for="f-due">Datum</label><input id="f-due" type="date" value="'+esc(t.due||'')+'"></div><div class="field"><label for="f-rep">Wiederholen</label><select id="f-rep">'+reps+'</select></div></div>'
    +'<div class="field"><label for="f-stay">Station</label><select id="f-stay">'+sopts+'</select></div>'
    +'<div class="field"><label for="f-after">Wartet auf (mehrere möglich)</label><select id="f-after" multiple size="4">'+aopts+'</select></div>'
@@ -1250,6 +1293,7 @@ function saveSheet(id){
   n.title=document.getElementById('f-title').value.trim()||t.title;
   n.cat=document.getElementById('f-cat').value;n.kind='task';
   n.due=document.getElementById('f-due').value;n.repeat=document.getElementById('f-rep').value;
+  var fc=document.getElementById('f-ctype');if(fc){n.ctype=fc.value;n.post=document.getElementById('f-post').value}
   n.stay=document.getElementById('f-stay').value;
   n.after=Array.prototype.filter.call(document.getElementById('f-after').options,function(o){return o.selected}).map(function(o){return o.value});
   var fa=document.getElementById('f-amt');if(fa){var a=parseFloat(fa.value.replace(/\./g,'').replace(',','.'));n.amount=isNaN(a)?null:a}
