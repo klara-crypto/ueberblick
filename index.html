@@ -388,7 +388,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=41;
+var BUILD=42;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -1197,6 +1197,19 @@ function seedVN(){
   T.forEach(function(x){put(x[0],mk({kind:'task',cat:'reisen',title:x[1],due:x[2],stay:x[3],note:x[4]}))});
   toast('Vietnam ergänzt: 8 Stationen und 12 Aufgaben.',4000);
 }
+
+function seedVN2(){
+  if(!(loadedItems&&loadedStays)||window.PROFILE==='mama'||!items['cfg-seed-vn1']||items['cfg-seed-vn2']||!store)return;
+  put('cfg-seed-vn2',{kind:'cfg',v:1});
+  var h=stayById('vn2');
+  if(h){h.e='2027-04-01';h.u='Tru by Hilton Station · du bleibst bis 1. Apr · 2 Nächte ca. 151 €';saveStays()}
+  var url='https://flights.booking.com/flights/HAN.AIRPORT-FRA.CITY/?type=ONEWAY&adults=1&cabinClass=ECONOMY&from=HAN.AIRPORT&to=FRA.CITY&fromCountry=VN&toCountry=DE&fromLocationName=Flughafen+Hanoi&toLocationName=Frankfurt+am+Main&depart=2027-04-01&sort=CHEAPEST&stops=1';
+  function up(id,o,base){var t=items[id]?Object.assign({},items[id],o):mk(Object.assign({kind:'task',cat:'reisen'},base||{},o));put(id,t)}
+  up('tvn-11',{title:'Hanoi Tru buchen (30. Mär bis 1. Apr, 2 Nächte ca. 151 €)',note:'Du bleibst bis zum 1. Apr in Hanoi.',stay:'vn2'},{due:'2027-03-20'});
+  up('tvn-12',{title:'Flug Hanoi nach Frankfurt am 1. Apr buchen',due:'2027-03-15',stay:'vn2',link:url,note:'Einfacher Flug, 1 Person, Economy, günstigste Verbindung mit 1 Stopp.'});
+  up('tvn-13',{title:'Transfer Hanoi zum Flughafen am 1. Apr',due:'2027-04-01',stay:'vn2',note:'Nicht gebucht. Uhrzeit hängt vom Flug ab.'});
+  toast('Hanoi bis 1. Apr und Flug nach Frankfurt ergänzt.',4000);
+}
 /* ---------- Aktionen ---------- */
 var pending={};
 function softDone(id){
@@ -1536,10 +1549,10 @@ document.getElementById('csv').addEventListener('change',function(){var f=this.f
   db.collection('tasks').onSnapshot(function(snap){
     var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});
     items=m;
-    if(!snap.metadata.fromCache){clearTimeout(timer);syncEl.hidden=true;if(window.PROFILE==='mama')seedMama();loadedItems=true;seedVN()}
+    if(!snap.metadata.fromCache){clearTimeout(timer);syncEl.hidden=true;if(window.PROFILE==='mama')seedMama();loadedItems=true;seedVN();seedVN2()}
     render();
   },function(){clearTimeout(timer);syncEl.hidden=false;syncEl.textContent='Die Verbindung zum Speicher ist unterbrochen. Lade die Seite neu, wenn es so bleibt.'});
-  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});loadedStays=true;seedVN();render()}})},function(){});
+  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});loadedStays=true;seedVN();seedVN2();render()}})},function(){});
   db.collection('money').onSnapshot(function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});money=m;render()},function(){});
 })();
 render();
