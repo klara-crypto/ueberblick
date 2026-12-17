@@ -392,7 +392,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=43;
+var BUILD=44;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -1227,6 +1227,33 @@ function seedVN2(){
   up('tvn-13',{title:'Transfer Hanoi zum Flughafen am 1. Apr',due:'2027-04-01',stay:'vn2',note:'Nicht gebucht. Uhrzeit hängt vom Flug ab.'});
   toast('Hanoi bis 1. Apr und Flug nach Frankfurt ergänzt.',4000);
 }
+function seedVN3(){
+  if(!(loadedItems&&loadedStays)||window.PROFILE==='mama'||!items['cfg-seed-vn2']||items['cfg-seed-vn3']||!store)return;
+  put('cfg-seed-vn3',{kind:'cfg',v:1});
+  function stay(id,rx,n,f,a,b,u){
+    var x=stayById(id)||STAYS.filter(function(y){return y.s===a||rx.test(y.n)})[0];
+    if(!x){x={id:id,n:n,f:f,s:a,e:b};STAYS.push(x)}
+    x.s=a;x.e=b;x.u=u;
+  }
+  stay('lux',/luxemb/i,'Luxemburg','🇱🇺','2027-01-07','2027-01-09','DoubleTree by Hilton · gebucht · Nr. 3144905349 · 196,88 € · stornierbar bis 6. Jan · Frühstück angefragt, Antwort offen');
+  stay('hiro',/hiroshima/i,'Hiroshima','🇯🇵','2027-02-17','2027-02-20','Hilton Hiroshima · gebucht · Nr. 3129446825 · 49.304 JPY · stornierbar bis 16. Feb');
+  stay('osaka',/osaka/i,'Osaka','🇯🇵','2027-02-20','2027-02-25','Hilton Osaka · gebucht · Nr. 3480537023 · 208.603 JPY · stornierbar bis 19. Feb');
+  var m={
+   'vn1':'Hilton Garden Inn · gebucht · Nr. 3492482355 · 60.000 Punkte · stornierbar bis 3. Mär · nur 1 Erwachsene, Noah fehlt',
+   'vn1b':'Hilton Garden Inn · gebucht · Nr. 3130989836 · 11.526.612 VND · stornierbar bis 8. Mär · nur 1 Erwachsene, Noah fehlt',
+   'vn-hoian':'NHAAN Resort & Spa (Tapestry) · gebucht · Nr. 3143310203 · 8.328.096 VND · stornierbar bis 13. Mär',
+   'vn-dn3':'Tru by Hilton City Centre · gebucht · Nr. 3143426907 · 5.850.757 VND · stornierbar bis 17. Mär',
+   'vn-halong':'Tru by Hilton Hon Gai Centre · gebucht · Nr. 3139571122 · 4.002.075 VND · stornierbar bis 24. Mär',
+   'vn2':'Tru by Hilton Hanoi Station · gebucht · Nr. 3138346170 · 4.625.775 VND · stornierbar bis 29. Mär · du bleibst bis 1. Apr'};
+  Object.keys(m).forEach(function(k){var x=stayById(k);if(x)x.u=m[k]});
+  saveStays();
+  function up(id,o,base){var t=items[id]?Object.assign({},items[id],o):mk(Object.assign({kind:'task',cat:'reisen'},base||{},o));put(id,t)}
+  up('tvn-04',{title:'Hoi An: NHAAN Resort gebucht (15.–18. Mär)',done:true,doneAt:new Date().toISOString(),note:'Statt Airbnb, Nr. 3143310203.'},{due:'2027-03-01',stay:'vn-hoian'});
+  up('tvn-11',{done:true,doneAt:new Date().toISOString()},{due:'2027-03-20',stay:'vn2'});
+  up('tvn-14',{title:'Noah in den Garden-Inn-Buchungen eintragen (Da Nang, 4.–14. Mär)',due:'2027-02-20',stay:'vn1',note:'Dort ist nur 1 Erwachsene gebucht. Bei Tru, Ha Long, Hanoi, NHAAN und Luxemburg sind 2 Erwachsene gebucht, aber nur Klara als Gast.'});
+  up('tvn-15',{title:'Luxemburg: Antwort zum Frühstück abwarten',due:'2027-01-05',stay:'lux',note:'Beim Hotel angefragt, Antwort offen.'});
+  toast('Buchungsstand ergänzt.',4000);
+}
 /* ---------- Aktionen ---------- */
 var pending={};
 function softDone(id){
@@ -1566,10 +1593,10 @@ document.getElementById('csv').addEventListener('change',function(){var f=this.f
   db.collection('tasks').onSnapshot(function(snap){
     var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});
     items=m;
-    if(!snap.metadata.fromCache){clearTimeout(timer);syncEl.hidden=true;if(window.PROFILE==='mama')seedMama();loadedItems=true;seedVN();seedVN2()}
+    if(!snap.metadata.fromCache){clearTimeout(timer);syncEl.hidden=true;if(window.PROFILE==='mama')seedMama();loadedItems=true;seedVN();seedVN2();seedVN3()}
     render();
   },function(){clearTimeout(timer);syncEl.hidden=false;syncEl.textContent='Die Verbindung zum Speicher ist unterbrochen. Lade die Seite neu, wenn es so bleibt.'});
-  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});loadedStays=true;seedVN();seedVN2();render()}})},function(){});
+  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});loadedStays=true;seedVN();seedVN2();seedVN3();render()}})},function(){});
   db.collection('money').onSnapshot(function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});money=m;render()},function(){});
 })();
 render();
