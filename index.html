@@ -139,6 +139,10 @@ a{color:var(--ink);font-weight:500;text-underline-offset:3px}
 .tln.cur .when{background:var(--deep);border-color:var(--deep);color:var(--on-deep)}
 .tln .oc{font-size:12px;font-weight:500;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--c-reisen) 28%,var(--surface))}
 .tln.between{cursor:default}
+.tln.tlw{cursor:default;padding-bottom:18px}
+.tlw .wh{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 4px 2px}
+.tlw .wb{border:1.5px dashed var(--c-reisen);border-radius:18px;padding:4px 6px;background:color-mix(in srgb,var(--c-reisen) 10%,var(--surface))}
+.tlw .row{margin:0}
 .grp{margin-top:18px}
 .grph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .grph b{display:block;font-weight:500;font-size:15px}
@@ -388,7 +392,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=42;
+var BUILD=43;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -957,6 +961,17 @@ function tlNode(s,kind){
   h+='<span class="tlm"><span class="when">'+when+'</span>'+(oc?'<span class="oc">'+oc+' offen</span>':'')+'</span></span></button>';
   return h;
 }
+function wayTasks(a,b){
+  var out=[],seen={};
+  function add(t){if(!seen[t.id]){seen[t.id]=1;out.push(t)}}
+  if(a)stayTasks(a.id).forEach(function(t){if(t.done||grpOf(t)!=='anreise')return;if((t.due&&t.due>=a.e)||/^flug .*nach/i.test(t.title))add(t)});
+  if(b)stayTasks(b.id).forEach(function(t){if(t.done||grpOf(t)!=='anreise')return;if((!t.due||t.due<=b.s)&&!/^flug .*nach/i.test(t.title))add(t)});
+  return out.sort(function(x,y){return (x.due||'9')<(y.due||'9')?-1:1});
+}
+function wayHTML(a,b){
+  var w=wayTasks(a,b);if(!w.length)return '';
+  return '<div class="tln tlw"><span class="dot" style="font-size:13px">🚆</span><div class="wh">Unterwegs: '+w.length+' offen</div><div class="wb">'+w.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div></div>';
+}
 function viewTrip(){
   if(stationSel&&stayById(stationSel))return viewStation();
   var cur=curStay(),past=STAYS.filter(function(s){return s.e<TD}),fut=nextStays(),h='';
@@ -964,7 +979,9 @@ function viewTrip(){
   h+='<div class="tl">';
   if(cur)h+=tlNode(cur,'cur');
   else h+='<div class="tln cur between"><span class="dot">✈️</span><span class="tlc"><span class="tlt"><b>Unterwegs</b></span><small>Gerade zwischen zwei Stationen</small></span></div>';
-  fut.forEach(function(s){h+=tlNode(s,'fut')});
+  var prev=cur;
+  fut.forEach(function(s){h+=wayHTML(prev,s)+tlNode(s,'fut');prev=s});
+  if(prev)h+=wayHTML(prev,null);
   if(!fut.length&&!cur)h+='<p class="none" style="padding-left:44px">Keine weiteren Stationen eingetragen.</p>';
   h+='</div><button class="btn" type="button" data-act="stadd" style="margin-top:12px">+ Station hinzufügen</button>';
   var loose=list().filter(function(t){return t.cat==='reisen'&&!t.done&&t.kind!=='idea'&&!stayOf(t)}).sort(sortFn);
