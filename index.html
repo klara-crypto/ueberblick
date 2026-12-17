@@ -143,6 +143,7 @@ a{color:var(--ink);font-weight:500;text-underline-offset:3px}
 .tlw .wh{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 4px 2px}
 .tlw .wb{border:1.5px dashed var(--c-reisen);border-radius:18px;padding:4px 6px;background:color-mix(in srgb,var(--c-reisen) 10%,var(--surface))}
 .tlw .row{margin:0}
+.tlw .rt{display:inline-block;margin:8px 0 2px 2px;font-size:13px;font-weight:500;color:var(--deep);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--surface)}
 .grp{margin-top:18px}
 .grph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .grph b{display:block;font-weight:500;font-size:15px}
@@ -392,7 +393,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=44;
+var BUILD=45;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -968,9 +969,14 @@ function wayTasks(a,b){
   if(b)stayTasks(b.id).forEach(function(t){if(t.done||grpOf(t)!=='anreise')return;if((!t.due||t.due<=b.s)&&!/^flug .*nach/i.test(t.title))add(t)});
   return out.sort(function(x,y){return (x.due||'9')<(y.due||'9')?-1:1});
 }
-function wayHTML(a,b){
+var CTRY={'🇻🇳':'Vietnam','🇯🇵':'Japan','🇩🇪':'Deutschland','🇱🇺':'Luxemburg','🇪🇸':'Spanien','🇲🇾':'Malaysia','🇨🇭':'Schweiz','🇸🇪':'Schweden','🇵🇹':'Portugal'};
+function mapQ(s){return s&&s.n&&s.n!=='Offen'?s.n+(CTRY[s.f]?', '+CTRY[s.f]:''):''}
+function routeLink(ra,b){
+  var o=mapQ(ra),d=mapQ(b);if(!o||!d)return '';
+  return '<a class="rt" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(o)+'&destination='+encodeURIComponent(d)+'&travelmode=transit">🗺️ Route '+esc(ra.n)+' nach '+esc(b.n)+'</a>'}
+function wayHTML(a,b,ra){
   var w=wayTasks(a,b);if(!w.length)return '';
-  return '<div class="tln tlw"><span class="dot" style="font-size:13px">🚆</span><div class="wh">Unterwegs: '+w.length+' offen</div><div class="wb">'+w.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div></div>';
+  return '<div class="tln tlw"><span class="dot" style="font-size:13px">🚆</span><div class="wh">Unterwegs: '+w.length+' offen</div><div class="wb">'+w.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div>'+routeLink(ra,b)+'</div>';
 }
 function viewTrip(){
   if(stationSel&&stayById(stationSel))return viewStation();
@@ -979,8 +985,8 @@ function viewTrip(){
   h+='<div class="tl">';
   if(cur)h+=tlNode(cur,'cur');
   else h+='<div class="tln cur between"><span class="dot">✈️</span><span class="tlc"><span class="tlt"><b>Unterwegs</b></span><small>Gerade zwischen zwei Stationen</small></span></div>';
-  var prev=cur;
-  fut.forEach(function(s){h+=wayHTML(prev,s)+tlNode(s,'fut');prev=s});
+  var prev=cur,real=cur;
+  fut.forEach(function(s){h+=wayHTML(prev,s,real)+tlNode(s,'fut');prev=s;if(s.n!=='Offen')real=s});
   if(prev)h+=wayHTML(prev,null);
   if(!fut.length&&!cur)h+='<p class="none" style="padding-left:44px">Keine weiteren Stationen eingetragen.</p>';
   h+='</div><button class="btn" type="button" data-act="stadd" style="margin-top:12px">+ Station hinzufügen</button>';
