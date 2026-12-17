@@ -388,7 +388,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=40;
+var BUILD=41;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -873,7 +873,7 @@ function stayTasks(sid){return list().filter(function(t){if(t.kind==='idea')retu
 function saveStays(){
   STAYS.sort(function(a,b){return a.s<b.s?-1:a.s>b.s?1:0});
   render();
-  if(store){store.collection('meta').doc('stays').set({list:STAYS.map(function(x){var o={id:x.id,n:x.n,f:x.f,s:x.s,e:x.e};if(x.docs&&x.docs.length)o.docs=x.docs;return o})}).catch(function(){toast('Speichern hat nicht geklappt. Bitte noch einmal versuchen.')})}
+  if(store){store.collection('meta').doc('stays').set({list:STAYS.map(function(x){var o={id:x.id,n:x.n,f:x.f,s:x.s,e:x.e};if(x.u)o.u=x.u;if(x.docs&&x.docs.length)o.docs=x.docs;return o})}).catch(function(){toast('Speichern hat nicht geklappt. Bitte noch einmal versuchen.')})}
 }
 function openStay(id){
   var st=id?stayById(id):{id:'',n:'',f:'📍',s:TD,e:addDays(TD,7)};if(!st)return;
@@ -882,6 +882,7 @@ function openStay(id){
    +'<div class="field"><label for="st-name">Ort</label><input id="st-name" placeholder="z. B. Lissabon" value="'+esc(st.n)+'"></div>'
    +'<div class="field"><label for="st-flag">Flagge oder Symbol</label><input id="st-flag" list="st-flags" value="'+esc(st.f)+'"><datalist id="st-flags">'+flags.map(function(f){return '<option value="'+f+'">'}).join('')+'</datalist></div>'
    +'<div class="two"><div class="field"><label for="st-s">Ankunft</label><input id="st-s" type="date" value="'+esc(st.s)+'"></div><div class="field"><label for="st-e">Abreise</label><input id="st-e" type="date" value="'+esc(st.e)+'"></div></div>'
+   +'<div class="field"><label for="st-u">Unterkunft / Notiz</label><input id="st-u" placeholder="z. B. Hotel, Airbnb, Stand" value="'+esc(st.u||'')+'"></div>'
    +'<div class="acts"><button class="btn primary" type="button" data-act="stsave" data-id="'+(id||'')+'">Speichern</button><button class="btn" type="button" data-act="close">Abbrechen</button>'+(id?'<button class="btn danger" type="button" data-act="stdel" data-id="'+id+'">Löschen</button>':'')+'</div>';
   document.getElementById('scrim').classList.add('on');
 }
@@ -891,8 +892,9 @@ function saveStay(id){
   if(!n){toast('Bitte einen Ort eintragen.');return}
   if(!a||!b){toast('Bitte Ankunft und Abreise eintragen.');return}
   if(b<a){toast('Die Abreise liegt vor der Ankunft.');return}
-  if(id){var st=stayById(id);if(st){st.n=n;st.f=f;st.s=a;st.e=b}}
-  else{id='st'+uid();STAYS.push({id:id,n:n,f:f,s:a,e:b})}
+  var u=document.getElementById('st-u').value.trim();
+  if(id){var st=stayById(id);if(st){st.n=n;st.f=f;st.s=a;st.e=b;st.u=u}}
+  else{id='st'+uid();STAYS.push({id:id,n:n,f:f,s:a,e:b,u:u})}
   closeSheet();saveStays();
 }
 function deleteStay(id){
@@ -951,6 +953,7 @@ function tlNode(s,kind){
   var h='<button class="tln '+kind+'" type="button" data-act="station" data-id="'+s.id+'">';
   h+='<span class="dot">'+(kind==='cur'?'✈️':'')+'</span>';
   h+='<span class="tlc"><span class="tlt"><span class="f">'+s.f+'</span><b>'+esc(s.n)+'</b></span><small>'+fd(s.s)+' bis '+fd(s.e)+(nights>0?' · '+nights+' Nächte':'')+'</small>';
+  if(s.u)h+='<small>'+esc(s.u)+'</small>';
   h+='<span class="tlm"><span class="when">'+when+'</span>'+(oc?'<span class="oc">'+oc+' offen</span>':'')+'</span></span></button>';
   return h;
 }
@@ -1158,6 +1161,41 @@ function contentDash(open){
   });
   if(rest.length)h+='<div class="cdh"><b>Sonstiges</b><small>ohne Art · '+rest.length+'</small></div><div class="list">'+rest.sort(srt).map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div>';
   return h;
+}
+
+/* ---------- Einmalige Ergänzung: Vietnam März 2027 ---------- */
+var loadedItems=false,loadedStays=false;
+function seedVN(){
+  if(!(loadedItems&&loadedStays)||window.PROFILE==='mama'||items['cfg-seed-vn1']||!store)return;
+  put('cfg-seed-vn1',{kind:'cfg',v:1});
+  function find(id,rx){var x=stayById(id);if(x)return x;for(var i=0;i<STAYS.length;i++){if(rx.test(STAYS[i].n)&&STAYS[i].s>='2027-03-01'&&STAYS[i].s<='2027-03-31')return STAYS[i]}return null}
+  var v1=find('vn1',/da nang/i),v2=find('vn2',/hanoi/i);
+  function setS(o,id,n,s2,e,u){if(!o){o={id:id};STAYS.push(o)}o.n=n;o.f='🇻🇳';o.s=s2;o.e=e;o.u=u;return o}
+  v1=setS(v1,'vn1','Da Nang','2027-03-04','2027-03-09','Hilton Garden Inn (3492482355) · mit Punkten gebucht');
+  setS(null,'vn1b','Da Nang','2027-03-09','2027-03-14','Hilton Garden Inn (3130989836) · gebucht, flexibel');
+  setS(null,'vn-gap','Offen','2027-03-14','2027-03-15','Übernachtung noch ungeklärt');
+  setS(null,'vn-hoian','Hoi An','2027-03-15','2027-03-18','Airbnb noch offen · max. 50 € pro Person');
+  setS(null,'vn-dn3','Da Nang','2027-03-18','2027-03-22','Tru by Hilton City Centre (3143426907) · 191 € · kostenlos stornierbar bis 17. Mär');
+  setS(null,'vn-soc','Soc Son','2027-03-22','2027-03-25','Quin Home (Airbnb) · nicht gebucht · 214 €');
+  setS(null,'vn-halong','Ha Long','2027-03-25','2027-03-30','Tru by Hilton Hon Gai Centre (3139571122) · 131 € · stornierbar bis 24. Mär');
+  v2=setS(v2,'vn2','Hanoi','2027-03-30','2027-03-31','Tru by Hilton Station · wartet auf dein Go · 1 Nacht ca. 78 €, 2 Nächte ca. 151 €');
+  saveStays();
+  var T=[
+   ['tvn-01','Anreise nach Da Nang und Transfer vom Flughafen zum Hotel','2027-03-04','vn1',''],
+   ['tvn-02','Übernachtung 14.–15. Mär klären','2027-03-01','vn-gap','Noch ungeklärt, wo du in dieser Nacht schläfst.'],
+   ['tvn-03','Transfer Da Nang nach Hoi An','2027-03-14','vn-gap','Etwa 45 Minuten, nur grob geschätzt. Nicht gebucht.'],
+   ['tvn-04','Airbnb in Hoi An buchen (15.–18. Mär)','2027-03-01','vn-hoian','Maximal 50 € pro Person.'],
+   ['tvn-05','Transfer Hoi An zurück nach Da Nang zum Tru','2027-03-18','vn-dn3','Nicht gebucht.'],
+   ['tvn-06','Tru zum Flughafen Da Nang und Flug Da Nang nach Hanoi buchen','2027-03-22','vn-dn3','Flug etwa 34 € pro Person, noch nicht gebucht.'],
+   ['tvn-07','Transfer Flughafen Hanoi nach Soc Son zum Quin Home','2027-03-22','vn-soc','Laut Inserat etwa 20 Minuten. Nicht gebucht.'],
+   ['tvn-08','Quin Home (Airbnb, 214 €) buchen','2027-03-15','vn-soc','Laut Inserat kostenlos stornierbar. Noch nicht gebucht.'],
+   ['tvn-09','Transfer Quin Home nach Ha Long','2027-03-25','vn-halong','Geschätzt 2,5 bis 3 Stunden, nicht geprüft. Nicht gebucht.'],
+   ['tvn-10','Transfer Ha Long nach Hanoi Station','2027-03-30','vn2','Gleiche Strecke wie hin. Nicht geprüft. Nicht gebucht.'],
+   ['tvn-11','Hanoi Tru: Go geben (1 Nacht ca. 78 €, 2 Nächte ca. 151 €)','2027-03-20','vn2','Wartet auf dein Go.'],
+   ['tvn-12','Rückflug ab Hanoi vergleichen und buchen, dann Transfer zum Flughafen','2027-03-15','vn2','Ungefähr am 31. Mär. Datum steht noch nicht fest.']
+  ];
+  T.forEach(function(x){put(x[0],mk({kind:'task',cat:'reisen',title:x[1],due:x[2],stay:x[3],note:x[4]}))});
+  toast('Vietnam ergänzt: 8 Stationen und 12 Aufgaben.',4000);
 }
 /* ---------- Aktionen ---------- */
 var pending={};
@@ -1498,10 +1536,10 @@ document.getElementById('csv').addEventListener('change',function(){var f=this.f
   db.collection('tasks').onSnapshot(function(snap){
     var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});
     items=m;
-    if(!snap.metadata.fromCache){clearTimeout(timer);syncEl.hidden=true;if(window.PROFILE==='mama')seedMama()}
+    if(!snap.metadata.fromCache){clearTimeout(timer);syncEl.hidden=true;if(window.PROFILE==='mama')seedMama();loadedItems=true;seedVN()}
     render();
   },function(){clearTimeout(timer);syncEl.hidden=false;syncEl.textContent='Die Verbindung zum Speicher ist unterbrochen. Lade die Seite neu, wenn es so bleibt.'});
-  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});render()}})},function(){});
+  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});loadedStays=true;seedVN();render()}})},function(){});
   db.collection('money').onSnapshot(function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});money=m;render()},function(){});
 })();
 render();
