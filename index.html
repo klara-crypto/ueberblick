@@ -323,6 +323,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 .cal button{border:0;background:none;border-radius:14px;padding:8px 0 6px;font:400 15px var(--font);color:var(--ink);min-height:46px}
 .cal button.td{font-weight:700;color:var(--deep)}
 .cal button.tr{background:color-mix(in srgb,var(--c-reisen) 22%,transparent)}
+.cal .dots.em{height:16px;font-size:12px}
 .cal .dots.fl{height:16px;font-size:12px;line-height:1;align-items:center;gap:2px}
 .cal button.sel{background:color-mix(in srgb,var(--deep) 16%,transparent)}
 .cal button.off{visibility:hidden}
@@ -396,7 +397,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=51;
+var BUILD=52;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -1052,8 +1053,8 @@ function viewKal(){
   var h='<div class="cnav"><button type="button" data-act="smon" data-id="-1" aria-label="Vorheriger Monat">‹</button><b>'+MONL[m]+' '+y+'</b><button type="button" data-act="smon" data-id="1" aria-label="Nächster Monat">›</button></div><div class="cal">';
   WDS.forEach(function(w){h+='<div class="wh">'+w[1]+'</div>'});
   for(var i=0;i<lead;i++)h+='<button class="off" type="button" tabindex="-1"></button>';
-  for(var d=1;d<=dim;d++){var ds=y+'-'+pad(m+1)+'-'+pad(d),n=datesOn(ds).length,sy=staysOn(ds);
-    h+='<button type="button" data-act="sday" data-id="'+ds+'" class="'+(ds===TD?'td ':'')+(sy.length?'tr ':'')+(ds===day?'sel':'')+'">'+d+'<span class="dots'+(sy.length?' fl':'')+'">'+(sy.length?sy[0].f:'')+(n?'<i class="dd full" style="border-color:var(--deep);background:var(--deep)"></i>':'')+'</span></button>'}
+  for(var d=1;d<=dim;d++){var ds=y+'-'+pad(m+1)+'-'+pad(d),dd=datesOn(ds),n=dd.length,sy=staysOn(ds),em=(dd.map(function(t){var q=/^(\p{Extended_Pictographic}\uFE0F?)/u.exec(t.title||'');return q?q[1]:''}).filter(Boolean)[0])||'';
+    h+='<button type="button" data-act="sday" data-id="'+ds+'" class="'+(ds===TD?'td ':'')+(sy.length?'tr ':'')+(ds===day?'sel':'')+'">'+d+'<span class="dots'+(sy.length?' fl':em?' em':'')+'">'+(sy.length?sy[0].f:'')+(em?em:(n?'<i class="dd full" style="border-color:var(--deep);background:var(--deep)"></i>':''))+'</span></button>'}
   h+='</div>';
   var pd=parse(day),sel=datesOn(day);
   h+='<div class="lab" style="margin-top:6px">'+WDL[pd.getDay()]+', '+pd.getDate()+'. '+MONL[pd.getMonth()]+'</div>';
@@ -1324,6 +1325,11 @@ function seedNoMy(){
     Object.keys(items).forEach(function(k){var t=items[k];if(t.stay===x.id&&!t.done&&/malaysia|kuala|penang|langkawi/i.test(t.title||''))remove(k)});
     deleteStay(x.id);
   });
+}
+function seedBM(){
+  if(window.PROFILE==='mama'||!items['cfg-seed-nomy']||items['cfg-seed-bm']||!store)return;
+  put('cfg-seed-bm',{kind:'cfg',v:1});
+  put('cal-bm',mk({kind:'date',cat:'privat',title:'🎉 Bruno Mars Konzert in Frankfurt',due:'2027-07-31',src:'kalender',note:'Deutsche Bank Park, Frankfurt am Main.'}));
 }
 /* ---------- Aktionen ---------- */
 var pending={};
@@ -1668,10 +1674,10 @@ document.getElementById('csv').addEventListener('change',function(){var f=this.f
   db.collection('tasks').onSnapshot(function(snap){
     var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});
     items=m;
-    if(!snap.metadata.fromCache){clearTimeout(timer);syncEl.hidden=true;if(window.PROFILE==='mama')seedMama();loadedItems=true;seedVN();seedVN2();seedVN3();seedCal();seedCal2();seedCal3();seedCal4();seedNoMy()}
+    if(!snap.metadata.fromCache){clearTimeout(timer);syncEl.hidden=true;if(window.PROFILE==='mama')seedMama();loadedItems=true;seedVN();seedVN2();seedVN3();seedCal();seedCal2();seedCal3();seedCal4();seedNoMy();seedBM()}
     render();
   },function(){clearTimeout(timer);syncEl.hidden=false;syncEl.textContent='Die Verbindung zum Speicher ist unterbrochen. Lade die Seite neu, wenn es so bleibt.'});
-  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});loadedStays=true;seedVN();seedVN2();seedVN3();seedCal();seedCal2();seedCal3();seedCal4();seedNoMy();render()}})},function(){});
+  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});loadedStays=true;seedVN();seedVN2();seedVN3();seedCal();seedCal2();seedCal3();seedCal4();seedNoMy();seedBM();render()}})},function(){});
   db.collection('money').onSnapshot(function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});money=m;render()},function(){});
 })();
 render();
