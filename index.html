@@ -394,7 +394,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=47;
+var BUILD=48;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -620,7 +620,7 @@ function rowHTML(t,o){
   var meta=[];
   if(!o.hideCat)meta.push(chipHTML(c));
   if(d&&t.kind!=='date')meta.push('<span class="due '+(late?'late':d===TD?'today':'')+'">'+rel(d)+'</span>');
-  if(t.kind==='date'&&d)meta.push('<span class="due '+(d===TD?'today':'')+'">'+rel(d)+(t.repeat==='yearly'?' · jährlich':'')+'</span>');
+  if(t.kind==='date'&&d)meta.push('<span class="due '+(d===TD?'today':'')+'">'+(t.end&&t.end>d?fd(d)+' bis '+fd(t.end):rel(d))+(t.repeat==='yearly'?' · jährlich':'')+'</span>');
   if(t.post&&!t.done)meta.push('<span>für '+fdw(t.post)+'</span>');
   if(t.amount)meta.push(eur(+t.amount));
   if(t.repeat&&t.repeat!=='none'&&t.kind!=='date')meta.push('↻ '+({daily:'täglich',monthly:'monatlich',yearly:'jährlich'}[t.repeat]||''));
@@ -1043,7 +1043,7 @@ function viewCal(){
   h+='<button class="ln add" type="button" data-act="pnew"><span class="lt">+ '+(curArea==='musik'?'Termin hinzufügen':'Training hinzufügen')+'</span></button>';
   return h;
 }
-function datesOn(ds){return ofKind('date').filter(function(t){return t.kind==='date'&&t.due&&!t.done&&(t.repeat==='yearly'?t.due.slice(5)===ds.slice(5)&&t.due<=ds:t.due===ds)})}
+function datesOn(ds){return ofKind('date').filter(function(t){return t.kind==='date'&&t.due&&!t.done&&(t.repeat==='yearly'?t.due.slice(5)===ds.slice(5)&&t.due<=ds:(t.due<=ds&&ds<=(t.end||t.due)))})}
 function viewKal(){
   var mo=calM.kal,day=calD.kal,y=+mo.slice(0,4),m=+mo.slice(5,7)-1,lead=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
   var h='<div class="cnav"><button type="button" data-act="smon" data-id="-1" aria-label="Vorheriger Monat">‹</button><b>'+MONL[m]+' '+y+'</b><button type="button" data-act="smon" data-id="1" aria-label="Nächster Monat">›</button></div><div class="cal">';
@@ -1058,7 +1058,7 @@ function viewKal(){
   sel.forEach(function(t){h+=rowHTML(t,{hideCat:true})});
   h+='<button class="ln add" type="button" data-act="knew"><span class="lt">+ Termin an diesem Tag</span></button>';
   h+='<div class="lab">Als Nächstes</div>';
-  var up=ofKind('date').filter(function(t){return t.due&&!t.done&&occ(t)>=TD}).sort(function(a,b){return occ(a)<occ(b)?-1:1}).slice(0,25);
+  var up=ofKind('date').filter(function(t){return t.due&&!t.done&&(occ(t)>=TD||(t.end&&t.end>=TD))}).sort(function(a,b){return occ(a)<occ(b)?-1:1}).slice(0,25);
   up.forEach(function(t){h+=rowHTML(t,{hideCat:true})});
   return h;
 }
@@ -1292,6 +1292,12 @@ function seedCal(){
   A.forEach(function(x,i){if(have[nk(x[0],x[1])])return;n++;put('cal-a'+i,mk({kind:'date',cat:'privat',title:x[0],due:x[1],src:'kalender',note:x[2]}))});
   toast(n+' Termine und Geburtstage aus dem Kalender ergänzt.',5000);
 }
+function seedCal2(){
+  if(window.PROFILE==='mama'||!items['cfg-seed-cal1']||items['cfg-seed-cal2']||!store)return;
+  put('cfg-seed-cal2',{kind:'cfg',v:1});
+  var u={'cal-a1':{title:'Julia zu Besuch',end:'2026-12-20'},'cal-a6':{title:'Schweiz',end:'2027-05-29'}};
+  Object.keys(u).forEach(function(k){if(items[k])put(k,Object.assign({},items[k],u[k]))});
+}
 /* ---------- Aktionen ---------- */
 var pending={};
 function softDone(id){
@@ -1354,6 +1360,7 @@ function openSheet(id){
    +'<div class="two"><div class="field"><label for="f-cat">Bereich</label><select id="f-cat">'+opts+'</select></div></div>'
    +(t.cat==='content'||t.ctype?'<div class="two"><div class="field"><label for="f-ctype">Art</label><select id="f-ctype"><option value="">–</option>'+CTYPES.map(function(c){return '<option value="'+c[0]+'"'+(t.ctype===c[0]?' selected':'')+'>'+c[2]+'</option>'}).join('')+'</select></div><div class="field"><label for="f-post">Veröffentlichung</label><input id="f-post" type="date" value="'+esc(t.post||'')+'"></div></div>':'')
    +'<div class="two"><div class="field"><label for="f-due">Datum</label><input id="f-due" type="date" value="'+esc(t.due||'')+'"></div><div class="field"><label for="f-rep">Wiederholen</label><select id="f-rep">'+reps+'</select></div></div>'
+   +(t.kind==='date'?'<div class="field"><label for="f-end">Bis (bei mehreren Tagen)</label><input id="f-end" type="date" value="'+esc(t.end||'')+'"></div>':'')
    +'<div class="field"><label for="f-stay">Station</label><select id="f-stay">'+sopts+'</select></div>'
    +'<div class="field"><label for="f-after">Wartet auf (mehrere möglich)</label><select id="f-after" multiple size="4">'+aopts+'</select></div>'
    +(t.cat==='geld'||t.amount?'<div class="two"><div class="field"><label for="f-amt">Betrag in Euro</label><input id="f-amt" inputmode="decimal" value="'+(t.amount?String(t.amount).replace('.',','):'')+'"></div><div class="field"><label for="f-link">Link</label><input id="f-link" inputmode="url" placeholder="https://" value="'+esc(t.link||'')+'"></div></div>':'<div class="field"><label for="f-link">Link</label><input id="f-link" inputmode="url" placeholder="https://" value="'+esc(t.link||'')+'"></div>')
@@ -1424,7 +1431,8 @@ function closeSheet(){document.getElementById('scrim').classList.remove('on')}
 function saveSheet(id){
   var t=items[id];if(!t)return;var n=Object.assign({},t);
   n.title=document.getElementById('f-title').value.trim()||t.title;
-  n.cat=document.getElementById('f-cat').value;n.kind='task';
+  n.cat=document.getElementById('f-cat').value;n.kind=t.kind==='date'?'date':'task';
+  var fe=document.getElementById('f-end');if(fe)n.end=fe.value&&fe.value>(document.getElementById('f-due').value||'')?fe.value:'';
   n.due=document.getElementById('f-due').value;n.repeat=document.getElementById('f-rep').value;
   var fc=document.getElementById('f-ctype');if(fc){n.ctype=fc.value;n.post=document.getElementById('f-post').value}
   n.stay=document.getElementById('f-stay').value;
@@ -1632,10 +1640,10 @@ document.getElementById('csv').addEventListener('change',function(){var f=this.f
   db.collection('tasks').onSnapshot(function(snap){
     var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});
     items=m;
-    if(!snap.metadata.fromCache){clearTimeout(timer);syncEl.hidden=true;if(window.PROFILE==='mama')seedMama();loadedItems=true;seedVN();seedVN2();seedVN3();seedCal()}
+    if(!snap.metadata.fromCache){clearTimeout(timer);syncEl.hidden=true;if(window.PROFILE==='mama')seedMama();loadedItems=true;seedVN();seedVN2();seedVN3();seedCal();seedCal2()}
     render();
   },function(){clearTimeout(timer);syncEl.hidden=false;syncEl.textContent='Die Verbindung zum Speicher ist unterbrochen. Lade die Seite neu, wenn es so bleibt.'});
-  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});loadedStays=true;seedVN();seedVN2();seedVN3();seedCal();render()}})},function(){});
+  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});loadedStays=true;seedVN();seedVN2();seedVN3();seedCal();seedCal2();render()}})},function(){});
   db.collection('money').onSnapshot(function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});money=m;render()},function(){});
 })();
 render();
