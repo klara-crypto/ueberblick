@@ -397,7 +397,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=60;
+var BUILD=61;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -1381,6 +1381,16 @@ function seedSE2(){
   STAYS.sort(function(a,b){return a.s<b.s?-1:a.s>b.s?1:0});
   saveStays();
 }
+function seedSE3(){
+  if(!(loadedStays&&loadedItems)||window.PROFILE==='mama'||items['cfg-seed-se3']||!store)return;
+  put('cfg-seed-se3',{kind:'cfg',v:1});
+  var l=STAYS.filter(function(x){return /schweden|sweden/i.test(x.n)||x.id==='se'});
+  var k=l[0];if(!k){k={id:'se',n:'Schweden',f:'🇸🇪'};STAYS.push(k)}
+  k.n='Schweden';k.f='🇸🇪';k.s='2027-07-04';k.e='2027-07-10';
+  l.slice(1).forEach(function(x){Object.keys(items).forEach(function(id){if(items[id].stay===x.id){var n=Object.assign({},items[id]);n.stay=k.id;put(id,n)}});STAYS.splice(STAYS.indexOf(x),1)});
+  STAYS.sort(function(a,b){return a.s<b.s?-1:a.s>b.s?1:0});
+  saveStays();toast('Schweden: 4. bis 10. Juli.',3500);
+}
 /* ---------- Aktionen ---------- */
 var pending={};
 function softDone(id){
@@ -1724,10 +1734,10 @@ document.getElementById('csv').addEventListener('change',function(){var f=this.f
   db.collection('tasks').onSnapshot(function(snap){
     var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});
     items=m;
-    if(!snap.metadata.fromCache){clearTimeout(timer);syncEl.hidden=true;if(window.PROFILE==='mama')seedMama();loadedItems=true;seedVN();seedVN2();seedVN3();seedCal();seedCal2();seedCal3();seedCal4();seedNoMy();seedBM();seedRE();seedFly();seedLux();seedCH();seedSE();seedLian();seedSE2()}
+    if(!snap.metadata.fromCache){clearTimeout(timer);syncEl.hidden=true;if(window.PROFILE==='mama')seedMama();loadedItems=true;seedVN();seedVN2();seedVN3();seedCal();seedCal2();seedCal3();seedCal4();seedNoMy();seedBM();seedRE();seedFly();seedLux();seedCH();seedSE();seedLian();seedSE2();seedSE3()}
     render();
   },function(){clearTimeout(timer);syncEl.hidden=false;syncEl.textContent='Die Verbindung zum Speicher ist unterbrochen. Lade die Seite neu, wenn es so bleibt.'});
-  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});loadedStays=true;seedVN();seedVN2();seedVN3();seedCal();seedCal2();seedCal3();seedCal4();seedNoMy();seedBM();seedRE();seedFly();seedLux();seedCH();seedSE();seedLian();seedSE2();render()}})},function(){});
+  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});loadedStays=true;seedVN();seedVN2();seedVN3();seedCal();seedCal2();seedCal3();seedCal4();seedNoMy();seedBM();seedRE();seedFly();seedLux();seedCH();seedSE();seedLian();seedSE2();seedSE3();render()}})},function(){});
   db.collection('money').onSnapshot(function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});money=m;render()},function(){});
 })();
 render();
