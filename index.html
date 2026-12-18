@@ -397,7 +397,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=53;
+var BUILD=54;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -1047,7 +1047,7 @@ function viewCal(){
   return h;
 }
 function datesOn(ds){return ofKind('date').filter(function(t){return t.kind==='date'&&t.due&&!t.done&&(t.repeat==='yearly'?t.due.slice(5)===ds.slice(5)&&t.due<=ds:(t.due<=ds&&ds<=(t.end||t.due)))})}
-function staysOn(ds){return STAYS.filter(function(x){return x.n!=='Deutschland'&&x.n!=='Offen'&&x.s<=ds&&ds<x.e})}
+function staysOn(ds){var a=STAYS.filter(function(x){return x.n!=='Deutschland'&&x.n!=='Offen'&&x.s<=ds&&ds<x.e});return a.length?a:STAYS.filter(function(x){return x.n!=='Deutschland'&&x.n!=='Offen'&&x.e===ds})}
 function viewKal(){
   var mo=calM.kal,day=calD.kal,y=+mo.slice(0,4),m=+mo.slice(5,7)-1,lead=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
   var h='<div class="cnav"><button type="button" data-act="smon" data-id="-1" aria-label="Vorheriger Monat">‹</button><b>'+MONL[m]+' '+y+'</b><button type="button" data-act="smon" data-id="1" aria-label="Nächster Monat">›</button></div><div class="cal">';
