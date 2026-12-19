@@ -143,6 +143,9 @@ a{color:var(--ink);font-weight:500;text-underline-offset:3px}
 .tlw .wh{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 4px 2px}
 .tlw .wb{border:1.5px dashed var(--c-reisen);border-radius:18px;padding:4px 6px;background:color-mix(in srgb,var(--c-reisen) 10%,var(--surface))}
 .tlw .row{margin:0}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+.mchip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font:500 14px var(--font);cursor:pointer}
+.mchip.on{background:var(--deep);color:#fff;border-color:var(--deep)}
 .tlw .rt{display:inline-block;margin:8px 0 2px 2px;font-size:13px;font-weight:500;color:var(--deep);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--surface)}
 .grp{margin-top:18px}
 .grph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
@@ -397,7 +400,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=65;
+var BUILD=67;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -882,7 +885,7 @@ function stayTasks(sid){return list().filter(function(t){if(t.kind==='idea')retu
 function saveStays(){
   STAYS.sort(function(a,b){return a.s<b.s?-1:a.s>b.s?1:0});
   render();
-  if(store){store.collection('meta').doc('stays').set({list:STAYS.map(function(x){var o={id:x.id,n:x.n,f:x.f,s:x.s,e:x.e};if(x.u)o.u=x.u;if(x.docs&&x.docs.length)o.docs=x.docs;return o})}).catch(function(){toast('Speichern hat nicht geklappt. Bitte noch einmal versuchen.')})}
+  if(store){store.collection('meta').doc('stays').set({list:STAYS.map(function(x){var o={id:x.id,n:x.n,f:x.f,s:x.s,e:x.e};if(x.u)o.u=x.u;if(x.tr)o.tr=x.tr;if(x.fl)o.fl=true;if(x.flE)o.flE=true;if(x.docs&&x.docs.length)o.docs=x.docs;return o})}).catch(function(){toast('Speichern hat nicht geklappt. Bitte noch einmal versuchen.')})}
 }
 function openStay(id){
   var st=id?stayById(id):{id:'',n:'',f:'📍',s:TD,e:addDays(TD,7)};if(!st)return;
@@ -925,16 +928,18 @@ function docsHTML(files,act,sid){
   (files||[]).forEach(function(x,i){h+='<div class="file"><button class="fn" type="button" data-act="sdopen" data-i="'+i+'">'+esc(x.name)+'</button><small>'+fmtSize(x.size)+'</small><button class="x" type="button" data-act="sddel" data-i="'+i+'" aria-label="Datei entfernen">×</button></div>'});
   return h+'</div>';
 }
+var MODES=[['flug','✈️','Flug'],['bahn','🚆','Bahn'],['bus','🚌','Bus'],['taxi','🚕','Taxi'],['miet','🚗','Mietauto'],['auto','🚙','Eigenes Auto'],['faehre','⛴️','Fähre']];
+function modeOf(st){for(var i=0;i<MODES.length;i++)if(st&&MODES[i][0]===st.tr)return MODES[i];return null}
 function viewStation(){
   var st=stayById(stationSel),n=diff(st.s,st.e),all=stayTasks(st.id),open=all.filter(function(t){return !t.done}).sort(sortFn),done=all.filter(function(t){return t.done});
   var when=st.s<=TD&&TD<=st.e?'Tag '+Math.min(diff(st.s,TD)+1,Math.max(n,1))+' von '+Math.max(n,1):(st.s>TD?'in '+diff(TD,st.s)+' Tagen':'vorbei');
   var h='<div class="two" style="align-items:center"><button class="back" type="button" data-act="stback">‹ Unterwegs</button><button class="btn" type="button" data-act="stedit" data-id="'+st.id+'" style="justify-self:end">Bearbeiten</button></div>';
   h+='<div class="stc"><div class="nowname">'+st.f+' '+esc(st.n)+'</div><p class="sum" style="margin:4px 0 14px">'+fd(st.s)+' bis '+fd(st.e)+(n>0?' · '+n+' Nächte':'')+' · '+when+'</p></div>';
-  var doneAll=all.filter(function(t){return t.done});
-  function stFold(k,title,gs,g){
-    var o2=open.filter(function(t){return gs.indexOf(grpOf(t))>-1}),d2=doneAll.filter(function(t){return gs.indexOf(grpOf(t))>-1}),op=fo['st'+k]!==undefined?fo['st'+k]:false;
-    return '<details class="fold" data-k="st'+k+'"'+(op?' open':'')+'><summary>'+title+'<span class="cn">'+(o2.length||'')+'</span></summary><div class="list">'+o2.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+d2.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div><div class="fb"><button class="more" style="margin:0" type="button" data-act="stnew" data-g="'+g+'">+ Hinzufügen</button></div></details>'}
-  h+=stFold('a','🛫 Anreise',['anreise'],'anreise')+stFold('b','📝 Anmeldung',['anmeldung','sonst'],'anmeldung');
+  var isA=function(t){return grpOf(t)==='anreise'},oa=open.filter(isA),oo=open.filter(function(t){return !isA(t)}),dn=all.filter(function(t){return t.done});
+  h+='<div class="lab">Transfer hierher</div><div class="modes">'+MODES.map(function(m){return '<button type="button" class="mchip'+(st.tr===m[0]?' on':'')+'" data-act="sttr" data-id="'+m[0]+'">'+m[1]+' '+m[2]+'</button>'}).join('')+'</div>';
+  h+='<div class="list">'+oa.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div><button class="more" type="button" data-act="stnew" data-g="anreise">+ Transfer-Aufgabe</button>';
+  h+='<div class="lab">Aufgaben</div><div class="list">'+oo.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div><button class="more" type="button" data-act="stnew" data-g="sonst">+ Aufgabe, zum Beispiel Visum</button>';
+  if(dn.length)h+='<details class="fold" data-k="stdn"><summary>Erledigt<span class="cn">'+dn.length+'</span></summary><div class="list">'+dn.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div></details>';
   var dop=fo.std!==undefined?fo.std:false;
   h+='<details class="fold" data-k="std"'+(dop?' open':'')+'><summary>📎 Dokumente<span class="cn">'+((st.docs&&st.docs.length)||'')+'</span></summary><div class="fb">';
   h+=(store&&store.storage)?(st.docs&&st.docs.length?docsHTML(st.docs):'')+'<button class="more" style="margin:0" type="button" data-act="sdup">+ Datei hochladen</button><input type="file" id="st-up" multiple hidden>':'<p class="none">Hochladen geht nur in der angemeldeten App.</p>';
@@ -980,7 +985,7 @@ function routeLink(ra,b){
   return '<a class="rt" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(o)+'&destination='+encodeURIComponent(d)+'&travelmode=transit">🗺️ Route '+esc(ra.n)+' nach '+esc(b.n)+'</a>'}
 function wayHTML(a,b,ra){
   var w=wayTasks(a,b);if(!w.length)return '';
-  return '<div class="tln tlw"><span class="dot" style="font-size:13px">🚆</span><div class="wh">Unterwegs: '+w.length+' offen</div><div class="wb">'+w.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div>'+routeLink(ra,b)+'</div>';
+  return '<div class="tln tlw"><span class="dot" style="font-size:13px">'+(modeOf(b)?modeOf(b)[1]:'🚆')+'</span><div class="wh">'+(modeOf(b)?modeOf(b)[2]+' · ':'Unterwegs · ')+w.length+' offen</div><div class="wb">'+w.map(function(t){return rowHTML(t,{hideCat:true})}).join('')+'</div>'+routeLink(ra,b)+'</div>';
 }
 function viewTrip(){
   if(stationSel&&stayById(stationSel))return viewStation();
@@ -1399,6 +1404,12 @@ function seedRE2(){
     STAYS.sort(function(a,b){return a.s<b.s?-1:a.s>b.s?1:0});saveStays();
   }
 }
+function seedFly2(){
+  if(!(loadedStays&&loadedItems)||window.PROFILE==='mama'||items['cfg-seed-fly2']||!store)return;
+  put('cfg-seed-fly2',{kind:'cfg',v:1});
+  [['hiro','fl'],['vn1','fl'],['vn-soc','fl'],['vn2','flE']].forEach(function(a){var x=stayById(a[0]);if(x){x[a[1]]=true;if(a[1]==='fl'&&!x.tr)x.tr='flug'}});
+  saveStays();
+}
 /* ---------- Aktionen ---------- */
 var pending={};
 function softDone(id){
@@ -1585,6 +1596,7 @@ document.addEventListener('click',function(e){
   else if(a==='wtoggle'){var wt=items[id];if(wt){put(id,Object.assign({},wt,{done:!wt.done}))}}
   else if(a==='wclear'){wishes().filter(function(w){return w.wl===wishSel&&w.done}).forEach(function(w){remove(w.id)})}
   else if(a==='wquick'){var qi=document.getElementById('w-quick');if(qi&&qi.value.trim()){addWishText(qi.value);qi.value=''}}
+  else if(a==='sttr'){var sx=stayById(stationSel);if(sx){sx.tr=sx.tr===id?'':id;saveStays();render()}}
   else if(a==='stnew')openNew('reisen',{stay:stationSel,grp:el.dataset.g});
   else if(a==='sdup')document.getElementById('st-up').click();
   else if(a==='sdopen'){var s1=stayById(stationSel),f1=s1&&s1.docs&&s1.docs[+el.dataset.i];if(f1)store.storage.url(f1.path).then(function(u){window.open(u,'_blank')},function(){toast('Die Datei lässt sich gerade nicht öffnen.')})}
@@ -1747,7 +1759,7 @@ document.getElementById('csv').addEventListener('change',function(){var f=this.f
     if(!snap.metadata.fromCache){clearTimeout(timer);syncEl.hidden=true;if(window.PROFILE==='mama')seedMama();loadedItems=true;seedVN();seedVN2();seedVN3();seedCal();seedCal2();seedCal3();seedCal4();seedNoMy();seedBM();seedRE();seedFly();seedLux();seedCH();seedSE();seedLian();seedSE2();seedSE3();seedRE2()}
     render();
   },function(){clearTimeout(timer);syncEl.hidden=false;syncEl.textContent='Die Verbindung zum Speicher ist unterbrochen. Lade die Seite neu, wenn es so bleibt.'});
-  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});loadedStays=true;seedVN();seedVN2();seedVN3();seedCal();seedCal2();seedCal3();seedCal4();seedNoMy();seedBM();seedRE();seedFly();seedLux();seedCH();seedSE();seedLian();seedSE2();seedSE3();seedRE2();render()}})},function(){});
+  db.collection('meta').onSnapshot(function(snap){snap.docs.forEach(function(d){if(d.id==='stays'){var l=(d.data()||{}).list||[];STAYS.length=0;l.forEach(function(x){STAYS.push(x)});loadedStays=true;seedVN();seedVN2();seedVN3();seedCal();seedCal2();seedCal3();seedCal4();seedNoMy();seedBM();seedRE();seedFly();seedLux();seedCH();seedSE();seedLian();seedSE2();seedSE3();seedRE2();seedFly2();render()}})},function(){});
   db.collection('money').onSnapshot(function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});money=m;render()},function(){});
 })();
 render();
