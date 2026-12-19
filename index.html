@@ -1053,6 +1053,7 @@ function viewCal(){
 }
 function datesOn(ds){return ofKind('date').filter(function(t){return t.kind==='date'&&t.due&&!t.done&&(t.repeat==='yearly'?t.due.slice(5)===ds.slice(5)&&t.due<=ds:(t.due<=ds&&ds<=(t.end||t.due)))})}
 function staysOn(ds){var a=STAYS.filter(function(x){return x.n!=='Deutschland'&&x.n!=='Offen'&&x.s<=ds&&ds<x.e});return a.length?a:STAYS.filter(function(x){return x.n!=='Deutschland'&&x.n!=='Offen'&&x.e===ds})}
+function autoEm(t){t=(t||'').toLowerCase();var M=[[/fr(ü|ue)hst|brunch/,'🥐'],[/geburtstag/,'🎂'],[/zahnarzt/,'🦷'],[/arzt|diagnose|schnarch|vorsorge|ärztin/,'🩺'],[/flug|fliege/,'✈️'],[/konzert/,'🎤'],[/party|feier/,'🎉'],[/essen|restaurant|abendessen|mittag|asiat/,'🍽️'],[/kaffee|café|cafe/,'☕'],[/besuch|zu besuch/,'🏡'],[/yoga|sport|tennis|lauf|training/,'🏃'],[/hochzeit/,'💍'],[/friseur/,'💇'],[/call|meeting|termin/,'📞'],[/weihnacht/,'🎄']];for(var i=0;i<M.length;i++)if(M[i][0].test(t))return M[i][1];return '📌'}
 function flyOn(ds){var TE={bahn:'🚆',bus:'🚌',taxi:'🚕',miet:'🚗',auto:'🚙',faehre:'⛴️'},r='';
   STAYS.forEach(function(x){if(r)return;if((x.fl&&x.s===ds)||(x.flE&&x.e===ds))r='✈️';else if(x.s===ds&&TE[x.tr])r=TE[x.tr]});return r}
 function viewKal(){
@@ -1060,7 +1061,7 @@ function viewKal(){
   var h='<div class="cnav"><button type="button" data-act="smon" data-id="-1" aria-label="Vorheriger Monat">‹</button><b>'+MONL[m]+' '+y+'</b><button type="button" data-act="smon" data-id="1" aria-label="Nächster Monat">›</button></div><div class="cal">';
   WDS.forEach(function(w){h+='<div class="wh">'+w[1]+'</div>'});
   for(var i=0;i<lead;i++)h+='<button class="off" type="button" tabindex="-1"></button>';
-  for(var d=1;d<=dim;d++){var ds=y+'-'+pad(m+1)+'-'+pad(d),dd=datesOn(ds),n=dd.length,sy=staysOn(ds),fy=flyOn(ds),em=(dd.map(function(t){var q=/^(\p{Extended_Pictographic}\uFE0F?)/u.exec(t.title||'');return q?q[1]:''}).filter(Boolean)[0])||'';
+  for(var d=1;d<=dim;d++){var ds=y+'-'+pad(m+1)+'-'+pad(d),dd=datesOn(ds),n=dd.length,sy=staysOn(ds),fy=flyOn(ds),em=(dd.map(function(t){var q=/^(\p{Extended_Pictographic}\uFE0F?)/u.exec(t.title||'');return q?q[1]:autoEm(t.title)}).filter(Boolean)[0])||'';
     h+='<button type="button" data-act="sday" data-id="'+ds+'" class="'+(ds===TD?'td ':'')+(sy.length||fy?'tr ':'')+(ds===day?'sel':'')+'">'+d+'<span class="dots'+(sy.length||fy?' fl':em?' em':'')+'">'+(fy||'')+(sy.length?sy[0].f:'')+(em?em:(n?'<i class="dd full" style="border-color:var(--deep);background:var(--deep)"></i>':''))+'</span></button>'}
   h+='</div>';
   var pd=parse(day),sel=datesOn(day);
