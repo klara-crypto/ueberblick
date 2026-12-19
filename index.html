@@ -1053,6 +1053,7 @@ function viewCal(){
 }
 function datesOn(ds){return ofKind('date').filter(function(t){return t.kind==='date'&&t.due&&!t.done&&(t.repeat==='yearly'?t.due.slice(5)===ds.slice(5)&&t.due<=ds:(t.due<=ds&&ds<=(t.end||t.due)))})}
 function staysOn(ds){var a=STAYS.filter(function(x){return x.n!=='Deutschland'&&x.n!=='Offen'&&x.s<=ds&&ds<x.e});return a.length?a:STAYS.filter(function(x){return x.n!=='Deutschland'&&x.n!=='Offen'&&x.e===ds})}
+function emT(t){return /^\p{Extended_Pictographic}/u.test(t||'')?t:autoEm(t)+' '+t}
 function autoEm(t){t=(t||'').toLowerCase();var M=[[/führerschein/,'🪪'],[/schweiz/,'🇨🇭'],[/schweden/,'🇸🇪'],[/fr(ü|ue)hst|brunch/,'🥐'],[/geburtstag/,'🎂'],[/zahnarzt/,'🦷'],[/arzt|diagnose|schnarch|vorsorge|ärztin/,'🩺'],[/flug|fliege/,'✈️'],[/konzert/,'🎤'],[/party|feier/,'🎉'],[/essen|restaurant|abendessen|mittag|asiat/,'🍽️'],[/kaffee|café|cafe/,'☕'],[/besuch|zu besuch/,'🏡'],[/yoga|sport|tennis|lauf|training/,'🏃'],[/hochzeit/,'💍'],[/friseur/,'💇'],[/call|meeting|termin/,'📞'],[/weihnacht/,'🎄']];for(var i=0;i<M.length;i++)if(M[i][0].test(t))return M[i][1];return '📌'}
 function flyOn(ds){var TE={bahn:'🚆',bus:'🚌',taxi:'🚕',miet:'🚗',auto:'🚙',faehre:'⛴️'},r='';
   STAYS.forEach(function(x){if(r)return;if((x.fl&&x.s===ds)||(x.flE&&x.e===ds))r='✈️';else if(x.s===ds&&TE[x.tr])r=TE[x.tr]});return r}
@@ -1430,7 +1431,7 @@ function addEntry(raw){
   var w=parseWhen(raw),title=w.title,cat=classify(raw);
   var kind=mode,low=raw.toLowerCase();
   
-  var o=mk({title:title,cat:cat,kind:kind,due:w.due,src:'app'});
+  var o=mk({title:title,cat:cat,kind:kind,due:w.due,src:'app'});if(kind==='date')o.title=emT(o.title);
   if(kind==='date'&&/geburtstag/.test(low)){o.repeat='yearly';o.cat=cat==='inbox'?'privat':cat}
   if(tab==='trip'&&stationSel){o.stay=stationSel;if(o.cat==='inbox')o.cat='reisen'}
   var id=uid();put(id,o);
@@ -1501,7 +1502,7 @@ function saveNew(){
   var raw=document.getElementById('n-what').value.trim();if(!raw){toast('Bitte schreib zuerst, was es ist.');return}
   var kind='task',due=document.getElementById('n-when').value,
       cat=document.getElementById('n-cat').value||defCat(),low=raw.toLowerCase();
-  var o=mk({title:raw,cat:cat,kind:kind,due:due,src:'app'});
+  var o=mk({title:raw,cat:cat,kind:kind,due:due,src:'app'});if(kind==='date')o.title=emT(o.title);
   if(kind==='date'&&/geburtstag/.test(low)){o.repeat='yearly';if(cat==='inbox')o.cat='privat'}
   if(newPre){if(newPre.stay)o.stay=newPre.stay;if(newPre.grp)o.grp=newPre.grp}
   if(tab==='trip'&&stationSel&&!o.stay){o.stay=stationSel;if(o.cat==='inbox')o.cat='reisen'}
@@ -1546,7 +1547,7 @@ function uploadFiles(id,list){
 function closeSheet(){document.getElementById('scrim').classList.remove('on')}
 function saveSheet(id){
   var t=items[id];if(!t)return;var n=Object.assign({},t);
-  n.title=document.getElementById('f-title').value.trim()||t.title;
+  n.title=document.getElementById('f-title').value.trim()||t.title;if(t.kind==='date')n.title=emT(n.title);
   n.cat=document.getElementById('f-cat').value;n.kind=t.kind==='date'?'date':'task';
   var fe=document.getElementById('f-end');if(fe)n.end=fe.value&&fe.value>(document.getElementById('f-due').value||'')?fe.value:'';
   n.due=document.getElementById('f-due').value;n.repeat=document.getElementById('f-rep').value;
