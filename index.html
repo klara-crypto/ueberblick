@@ -397,7 +397,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=63;
+var BUILD=64;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -703,7 +703,7 @@ function viewAll(){
 }
 var qc={what:'',proj:'',when:''};
 function quickForm(){
-  var po='<option value="">Automatisch</option>'+CATS.filter(function(c){return c.id!=='inbox'}).map(function(c){return '<option value="'+c.id+'"'+(qc.proj===c.id?' selected':'')+'>'+c.e+' '+esc(c.n)+'</option>'}).join('');
+  var dq=defCat(qc.proj);var po=CATS.filter(function(c){return c.id!=='inbox'}).map(function(c){return '<option value="'+c.id+'"'+(dq===c.id?' selected':'')+'>'+c.e+' '+esc(c.n)+'</option>'}).join('');
   return '<div class="card plain qform"><div class="field"><label for="q-what">Was</label><input id="q-what" value="'+esc(qc.what)+'" placeholder="Was ist zu tun?"></div>'
    +'<div class="two"><div class="field"><label for="q-proj">Projekt</label><select id="q-proj">'+po+'</select></div><div class="field"><label for="q-when">Wann</label><input id="q-when" type="date" value="'+esc(qc.when)+'"></div></div>'
    +'<div class="segs"><button class="mode" type="button" data-act="qwhen" data-id="0">Heute</button><button class="mode" type="button" data-act="qwhen" data-id="1">Morgen</button><button class="mode" type="button" data-act="qwhen" data-id="7">In einer Woche</button></div>'
@@ -1446,35 +1446,37 @@ function openSheet(id){
   var opts=CATS.map(function(c){return '<option value="'+c.id+'"'+(t.cat===c.id?' selected':'')+'>'+c.e+' '+esc(c.n)+'</option>'}).join('');
   var kinds=[['task','Aufgabe'],['idea','Idee'],['date','Termin']].map(function(k){return '<option value="'+k[0]+'"'+(t.kind===k[0]?' selected':'')+'>'+k[1]+'</option>'}).join('');
   var reps=[['none','Nie'],['daily','Täglich'],['monthly','Monatlich'],['yearly','Jährlich']].map(function(k){return '<option value="'+k[0]+'"'+((t.repeat||'none')===k[0]?' selected':'')+'>'+k[1]+'</option>'}).join('');
-  var so=stayOf(t),sopts='<option value="">Automatisch'+(so&&!t.stay?' ('+esc(so.n)+')':'')+'</option>'+STAYS.map(function(x){return '<option value="'+x.id+'"'+(t.stay===x.id?' selected':'')+'>'+x.f+' '+esc(x.n)+'</option>'}).join('');
+  var so=stayOf(t),sopts='<option value="">'+(so&&!t.stay?esc(so.n)+' (nach Datum)':'Keine')+'</option>'+STAYS.map(function(x){return '<option value="'+x.id+'"'+(t.stay===x.id?' selected':'')+'>'+x.f+' '+esc(x.n)+'</option>'}).join('');
   var cand=list().filter(function(x){return x.id!==id&&!x.done&&x.kind!=='idea'}).sort(function(a,b){return a.title<b.title?-1:1});
   var aopts=cand.map(function(x){return '<option value="'+x.id+'"'+((t.after||[]).indexOf(x.id)>=0?' selected':'')+'>'+esc(x.title)+'</option>'}).join('');
   var link=safeUrl(t.link),c=CAT[t.cat]||CAT.inbox;
   document.getElementById('sheet').innerHTML='<h3 id="shTitle">'+c.e+' '+esc(t.title)+'</h3>'
-   +'<div class="field"><label for="f-note">Notizen</label><textarea id="f-note" rows="7" placeholder="Hier ist Platz für Gedanken, Links, nächste Schritte …">'+esc(t.note||'')+'</textarea></div>'
+   +'<div class="field"><label for="f-title">Titel</label><input id="f-title" value="'+esc(t.title)+'"></div>'
+   +'<div class="field"><label for="f-due">Datum</label><input id="f-due" type="date" value="'+esc(t.due||'')+'"></div>'
+   +(t.kind==='date'?'<div class="field"><label for="f-end">Bis (bei mehreren Tagen)</label><input id="f-end" type="date" value="'+esc(t.end||'')+'"></div>':'')
+   +'<div class="field"><label for="f-note">Notizen</label><textarea id="f-note" rows="4" placeholder="Hier ist Platz für Gedanken, Links, nächste Schritte …">'+esc(t.note||'')+'</textarea></div>'
    +runHTML(id,t)+filesHTML(id,t)
    +(link?'<p class="note" style="margin:0 0 12px"><a href="'+esc(link)+'">Link öffnen</a></p>':'')
+   +'<details><summary>Mehr</summary><div style="margin-top:10px">'
    +'<label class="check"><input type="checkbox" id="f-doing"'+(t.doing?' checked':'')+'> Ich arbeite gerade daran</label>'
    +'<label class="check"><input type="checkbox" id="f-focus"'+(t.focus?' checked':'')+'> Als Fokus für heute markieren</label>'
-   +'<details><summary>Titel, Bereich, Datum und mehr</summary><div style="margin-top:10px">'
-   +'<div class="field"><label for="f-title">Titel</label><input id="f-title" value="'+esc(t.title)+'"></div>'
    +'<div class="two"><div class="field"><label for="f-cat">Bereich</label><select id="f-cat">'+opts+'</select></div></div>'
    +(t.cat==='content'||t.ctype?'<div class="two"><div class="field"><label for="f-ctype">Art</label><select id="f-ctype"><option value="">–</option>'+CTYPES.map(function(c){return '<option value="'+c[0]+'"'+(t.ctype===c[0]?' selected':'')+'>'+c[2]+'</option>'}).join('')+'</select></div><div class="field"><label for="f-post">Veröffentlichung</label><input id="f-post" type="date" value="'+esc(t.post||'')+'"></div></div>':'')
-   +'<div class="two"><div class="field"><label for="f-due">Datum</label><input id="f-due" type="date" value="'+esc(t.due||'')+'"></div><div class="field"><label for="f-rep">Wiederholen</label><select id="f-rep">'+reps+'</select></div></div>'
-   +(t.kind==='date'?'<div class="field"><label for="f-end">Bis (bei mehreren Tagen)</label><input id="f-end" type="date" value="'+esc(t.end||'')+'"></div>':'')
+   +'<div class="field"><label for="f-rep">Wiederholen</label><select id="f-rep">'+reps+'</select></div>'
    +'<div class="field"><label for="f-stay">Station</label><select id="f-stay">'+sopts+'</select></div>'
    +'<div class="field"><label for="f-after">Wartet auf (mehrere möglich)</label><select id="f-after" multiple size="4">'+aopts+'</select></div>'
    +(t.cat==='geld'||t.amount?'<div class="two"><div class="field"><label for="f-amt">Betrag in Euro</label><input id="f-amt" inputmode="decimal" value="'+(t.amount?String(t.amount).replace('.',','):'')+'"></div><div class="field"><label for="f-link">Link</label><input id="f-link" inputmode="url" placeholder="https://" value="'+esc(t.link||'')+'"></div></div>':'<div class="field"><label for="f-link">Link</label><input id="f-link" inputmode="url" placeholder="https://" value="'+esc(t.link||'')+'"></div>')
    +'</div></details>'
-   +'<div class="acts"><button class="btn primary" type="button" data-act="save" data-id="'+id+'">Speichern</button><button class="btn" type="button" data-act="close">Abbrechen</button><button class="btn danger" type="button" data-act="del" data-id="'+id+'">Löschen</button></div>';
++'<div class="acts"><button class="btn primary" type="button" data-act="save" data-id="'+id+'">Speichern</button><button class="btn" type="button" data-act="close">Abbrechen</button><button class="btn danger" type="button" data-act="del" data-id="'+id+'">Löschen</button></div>';
   document.getElementById('scrim').classList.add('on');
 }
 
 var newPre=null;
-function openNew(pre,opt){newPre=opt||null;
-  var po='<option value="">Automatisch</option>'+CATS.filter(function(c){return c.id!=='inbox'}).map(function(c){return '<option value="'+c.id+'"'+(pre===c.id?' selected':'')+'>'+c.e+' '+esc(c.n)+'</option>'}).join('');
+function defCat(pre){var l=CATS.filter(function(c){return c.id!=='inbox'});return pre&&CAT[pre]&&pre!=='inbox'?pre:(CAT.privat?'privat':l[0].id)}
+function openNew(pre,opt){newPre=opt||null;var dc=defCat(pre);
+  var po=CATS.filter(function(c){return c.id!=='inbox'}).map(function(c){return '<option value="'+c.id+'"'+(dc===c.id?' selected':'')+'>'+c.e+' '+esc(c.n)+'</option>'}).join('');
   document.getElementById('sheet').innerHTML='<h3 id="shTitle">Neu</h3>'
-   +'<div class="field"><label for="n-what">Was</label><input id="n-what" placeholder="z. B. Videos schneiden morgen" autocomplete="off"></div>'
+   +'<div class="field"><label for="n-what">Was</label><input id="n-what" placeholder="Was ist zu tun?" autocomplete="off"></div>'
    +'<div class="two"><div class="field"><label for="n-cat">Bereich</label><select id="n-cat">'+po+'</select></div></div>'
    +'<div class="field"><label for="n-when">Wann</label><input id="n-when" type="date"></div>'
    +'<div class="segs" style="margin-bottom:14px"><button class="mode" type="button" data-act="nwhen" data-id="0">Heute</button><button class="mode" type="button" data-act="nwhen" data-id="1">Morgen</button><button class="mode" type="button" data-act="nwhen" data-id="7">In einer Woche</button></div>'
@@ -1484,9 +1486,9 @@ function openNew(pre,opt){newPre=opt||null;
 }
 function saveNew(){
   var raw=document.getElementById('n-what').value.trim();if(!raw){toast('Bitte schreib zuerst, was es ist.');return}
-  var kind='task',w=parseWhen(raw),due=document.getElementById('n-when').value||w.due,
-      cat=document.getElementById('n-cat').value||classify(raw),low=raw.toLowerCase();
-  var o=mk({title:w.title||raw,cat:cat,kind:kind,due:due,src:'app'});
+  var kind='task',due=document.getElementById('n-when').value,
+      cat=document.getElementById('n-cat').value||defCat(),low=raw.toLowerCase();
+  var o=mk({title:raw,cat:cat,kind:kind,due:due,src:'app'});
   if(kind==='date'&&/geburtstag/.test(low)){o.repeat='yearly';if(cat==='inbox')o.cat='privat'}
   if(newPre){if(newPre.stay)o.stay=newPre.stay;if(newPre.grp)o.grp=newPre.grp}
   if(tab==='trip'&&stationSel&&!o.stay){o.stay=stationSel;if(o.cat==='inbox')o.cat='reisen'}
@@ -1599,8 +1601,8 @@ document.addEventListener('click',function(e){
   else if(a==='qwhen'){qc.when=addDays(TD,+id);render()}
   else if(a==='qcreate'){
     var what=qc.what.trim();if(!what){toast('Bitte schreib zuerst, was zu tun ist.');return}
-    var w=parseWhen(what),due=qc.when||w.due,cat=qc.proj||classify(what);
-    put(uid(),mk({title:w.title,cat:cat,kind:'task',due:due,src:'app'}));
+    var due=qc.when,cat=qc.proj||defCat();
+    put(uid(),mk({title:what,cat:cat,kind:'task',due:due,src:'app'}));
     toast('In „'+CAT[cat].n+'“'+(due?' · '+rel(due):''),3000);qc={what:'',proj:'',when:''};render();
   }
   else if(a==='madd')openMoney(null);
