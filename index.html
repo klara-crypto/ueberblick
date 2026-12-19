@@ -397,7 +397,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=64;
+var BUILD=65;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -595,7 +595,7 @@ function remove(id){
   else lsSave();
 }
 function list(){return Object.keys(items).map(function(id){var t=items[id];var o=Object.assign({id:id},t);if(o.cat==='geld')o.cat='privat';return o}).filter(function(t){return t.kind!=='idea'&&t.kind!=='date'&&t.kind!=='wish'&&t.kind!=='spend'&&t.kind!=='cfg'&&t.kind!=='plan'&&t.kind!=='gift'&&t.kind!=='giftperson'&&t.kind!=='helper'})}
-function isCmd(t){return /outreach\s+mit\s+otto/i.test(t.title||'')}
+function isCmd(t){return false}
 function runState(t){var r=t.run;return r&&r.day===TD?r:null}
 function runPill(t){
   if(!isCmd(t)||t.done)return '';var r=runState(t);
