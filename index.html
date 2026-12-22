@@ -400,7 +400,7 @@ h2 small{border:0;padding:0;margin-left:auto}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script>
-var BUILD=68;
+var BUILD=69;
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var BUILD=(\d+)/);if(m&&+m[1]>BUILD&&!/[?&]u=/.test(location.search))location.replace(location.pathname+'?u='+m[1])}).catch(function(){})}catch(e){}})();
 
 /* Speicher-Adapter: gleiche Schnittstelle wie in Claude, aber mit Supabase (Anmeldung + eigene Daten) */
@@ -427,7 +427,7 @@ var BUILD=68;
         });
       }
       pulls[name]=run;run();
-      var t=setInterval(run,15000);
+      var t=setInterval(function(){if(!document.hidden)run()},6000);
       return function(){stop=true;clearInterval(t)};
     }
   }}};
@@ -438,7 +438,10 @@ var BUILD=68;
     uid:function(){return uid}
   };
   window.claude={use:function(n){return n==='db'?gate.then(function(){return adapter}):Promise.resolve(null)}};
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)Object.keys(pulls).forEach(pull)});
+  function pullAll(){Object.keys(pulls).forEach(pull)}
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)pullAll()});
+  window.addEventListener('focus',pullAll);window.addEventListener('pageshow',pullAll);window.addEventListener('online',pullAll);
+  document.addEventListener('touchstart',function(){var n=Date.now();if(n-(window.__lp||0)>4000){window.__lp=n;pullAll()}},{passive:true});
   function enter(session){uid=session.user.id;window.PROFILE=((session.user.user_metadata||{}).profile)||'klara';$('auth').classList.remove('on');openGate()}
   function boot(){
     if(!C.url||!C.anonKey||!window.supabase){$('auth').classList.add('on');$('authForm').style.display='none';$('auth').insertAdjacentHTML('beforeend','<p class="note">Die App ist noch nicht mit einer Datenbank verbunden. Trage in config.js die Supabase-Adresse und den öffentlichen Schlüssel ein.</p>');return}
